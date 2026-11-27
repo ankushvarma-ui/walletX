@@ -13,14 +13,14 @@
 .security-page-title {
   font-size: 1.85rem;
   font-weight: 800;
-  color: #0f172a;
+  color: var(--wx-text);
   letter-spacing: -0.03em;
   margin: 0 0 0.25rem;
 }
 
 .security-page-subtitle {
   font-size: 0.9rem;
-  color: #64748b;
+  color: var(--wx-muted);
   margin: 0;
 }
 
@@ -36,8 +36,8 @@
 
 /* Freeze Card (Pink/Red accent) */
 .sec-freeze-card {
-  background: #ffffff;
-  border: 1px solid #fecdd3;
+  background: var(--wx-panel);
+  border: 1px solid var(--wx-line);
   border-radius: 16px;
   padding: 2.25rem;
   margin-bottom: 1.75rem;
@@ -54,7 +54,7 @@
 .sec-freeze-icon {
   width: 44px;
   height: 44px;
-  background: #ffe4e6;
+  background: var(--wx-loss-bg);
   border-radius: 12px;
   display: flex;
   align-items: center;
@@ -66,24 +66,24 @@
   display: block;
   font-size: 1.2rem;
   font-weight: 800;
-  color: #0f172a;
+  color: var(--wx-text);
 }
 
 .sec-freeze-sub {
   font-size: 0.85rem;
-  color: #64748b;
+  color: var(--wx-muted);
 }
 
 .sec-freeze-desc {
   font-size: 0.92rem;
-  color: #334155;
+  color: var(--wx-text);
   line-height: 1.6;
   margin-bottom: 1.5rem;
 }
 
 .sec-freeze-warning {
-  background: #ffe4e6;
-  border: 1px solid #fecdd3;
+  background: var(--wx-loss-bg);
+  border: 1px solid var(--wx-line);
   border-radius: 10px;
   padding: 1rem 1.25rem;
   display: flex;
@@ -94,7 +94,7 @@
 
 .sec-freeze-warning p {
   font-size: 0.85rem;
-  color: #9f1239;
+  color: var(--wx-negative);
   font-weight: 500;
   margin: 0;
 }
@@ -107,12 +107,12 @@
 .btn-sec-cancel {
   flex: 1;
   height: 46px;
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
+  background: var(--wx-panel);
+  border: 1px solid var(--wx-line);
   border-radius: 8px;
   font-size: 0.92rem;
   font-weight: 600;
-  color: #0f172a;
+  color: var(--wx-text);
   cursor: pointer;
 }
 
@@ -135,8 +135,8 @@
 
 /* Active Sessions Card */
 .sec-sessions-card {
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
+  background: var(--wx-panel);
+  border: 1px solid var(--wx-line);
   border-radius: 16px;
   padding: 2rem;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
@@ -145,13 +145,13 @@
 .sec-sessions-title {
   font-size: 1.15rem;
   font-weight: 700;
-  color: #0f172a;
+  color: var(--wx-text);
   margin: 0 0 0.25rem;
 }
 
 .sec-sessions-subtitle {
   font-size: 0.85rem;
-  color: #64748b;
+  color: var(--wx-muted);
   margin: 0 0 1.5rem;
 }
 
@@ -165,7 +165,7 @@
   align-items: center;
   gap: 1rem;
   padding: 1rem 0;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--wx-line);
 }
 
 .sec-session-row:last-child {
@@ -184,18 +184,18 @@
 .session-device-name {
   display: block;
   font-size: 0.92rem;
-  color: #0f172a;
+  color: var(--wx-text);
 }
 
 .session-status {
   font-size: 0.78rem;
-  color: #64748b;
+  color: var(--wx-muted);
 }
 
 .btn-session-revoke {
   background: none;
   border: none;
-  color: #ef4444;
+  color: var(--wx-negative);
   font-size: 0.85rem;
   font-weight: 600;
   cursor: pointer;
@@ -209,8 +209,8 @@
 
 /* UPI PIN Card */
 .sec-pin-card {
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
+  background: var(--wx-panel);
+  border: 1px solid var(--wx-line);
   border-radius: 16px;
   padding: 2rem;
   margin-bottom: 1.5rem;
@@ -220,13 +220,13 @@
 .sec-pin-title {
   font-size: 1.15rem;
   font-weight: 700;
-  color: #0f172a;
+  color: var(--wx-text);
   margin: 0 0 0.25rem;
 }
 
 .sec-pin-subtitle {
   font-size: 0.82rem;
-  color: #64748b;
+  color: var(--wx-muted);
   line-height: 1.5;
   margin: 0 0 1.5rem;
 }
@@ -239,7 +239,7 @@
   display: block;
   font-size: 0.82rem;
   font-weight: 700;
-  color: #475569;
+  color: var(--wx-muted);
   margin-bottom: 0.5rem;
 }
 
@@ -252,31 +252,31 @@
 .sec-pin-box {
   width: 44px;
   height: 48px;
-  background: #f8fafc;
-  border: 1px solid #cbd5e1;
+  background: var(--wx-raised);
+  border: 1px solid var(--wx-line);
   border-radius: 8px;
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 1.4rem;
   font-weight: 800;
-  color: #0f172a;
+  color: var(--wx-text);
 }
 
 .sec-pin-box.filled {
   border-color: #94a3b8;
-  background: #f1f5f9;
+  background: var(--wx-raised);
 }
 
 .sec-pin-box.dashed {
   border-style: dashed;
-  color: #94a3b8;
+  color: var(--wx-muted);
 }
 
 .sec-pin-hidden-input {
   width: 100%;
   height: 38px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--wx-line);
   border-radius: 6px;
   padding: 0 0.75rem;
   font-size: 0.85rem;
@@ -308,7 +308,7 @@
 .sec-pin-footer-note {
   text-align: center;
   font-size: 0.75rem;
-  color: #64748b;
+  color: var(--wx-muted);
   margin: 1.25rem 0 0;
   line-height: 1.4;
 }
@@ -326,7 +326,7 @@
 
 .sec-hygiene-icon {
   font-size: 1.4rem;
-  color: #3b82f6;
+  color: var(--wx-link);
   flex-shrink: 0;
 }
 
@@ -354,7 +354,7 @@
 }
 
 .sec-modal-card {
-  background: #ffffff;
+  background: var(--wx-panel);
   border-radius: 14px;
   padding: 2rem;
   max-width: 440px;
@@ -370,7 +370,7 @@
 
 .sec-modal-card p {
   font-size: 0.88rem;
-  color: #64748b;
+  color: var(--wx-muted);
   margin-bottom: 1.25rem;
 }
 
@@ -379,4 +379,33 @@
   .security-main-grid {
     grid-template-columns: 1fr;
   }
+}
+
+@media (max-width:600px) {
+  .security-main-grid { grid-template-columns:minmax(0,1fr); }
+  .sec-pin-card,.sec-freeze-card,.sec-sessions-card { padding:1.1rem; min-width:0; }
+  .sec-pin-box { flex:1; min-width:0; max-width:44px; }
+  .sec-session-row { flex-wrap:wrap; }
+}
+
+.status-chip { display:inline-flex; padding:.3rem .65rem; border-radius:2rem; font-size:.8rem; font-weight:650; }
+.status-chip.on { color:var(--wx-positive); background:var(--wx-gain-bg); }
+.status-chip.off { color:var(--wx-gold); background:var(--wx-gold-bg); }
+
+.sec-freeze-card { background: linear-gradient(125deg, #30232c, var(--wx-panel) 65%); }
+.sec-freeze-title { margin: 0; }
+.sec-freeze-icon, .sec-freeze-prompt { color: var(--wx-negative); }
+.sec-freeze-prompt { background: var(--wx-loss-bg); padding: .85rem; border-radius: .65rem; }
+.btn-sec-update-pin { background: var(--blue); }
+.btn-sec-update-pin:hover:not(:disabled) { background: var(--blue-hover); }
+.sec-pin-hidden-input { background: var(--pale); }
+@media (max-width: 900px) {
+  .security-col-left, .security-col-right { display: contents; }
+  .security-main-grid { gap: 1rem; }
+  .sec-freeze-card, .sec-pin-card { margin: 0; }
+  .sec-freeze-card { order: -3; }
+  .sec-pin-card { order: -2; }
+  .sec-sessions-card { order: -1; }
+  .btn-sec-freeze { background: var(--wx-negative); color: #56191c; }
+  .btn-sec-freeze:hover { background: #ffc9c3; }
 }

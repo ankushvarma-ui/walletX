@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 
 import { useAuth } from "../context/AuthContext";
@@ -55,6 +55,15 @@ const navItems = [
     ),
   },
   {
+    path: "/statement",
+    label: "Statements",
+    icon: (
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+        <path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5" />
+      </svg>
+    ),
+  },
+  {
     path: "/notifications",
     label: "Notifications",
     badge: true,
@@ -97,7 +106,7 @@ const pageTitleMap = {
   "/security": "Security",
 };
 
-export default function Shell({ children }) {
+export default function Shell({ children, preview = false }) {
   const { user, wallet, logout } = useAuth();
   const { unreadCount } = useNotifications();
   const location = useLocation();
@@ -105,6 +114,22 @@ export default function Shell({ children }) {
 
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
+
+  const menuButton = useRef(null);
+  const closeButton = useRef(null);
+  useEffect(() => {
+    if (!mobileOpen) return;
+    closeButton.current?.focus();
+    const closeOnEscape = (event) => {
+      if (event.key === "Escape") setMobileOpen(false);
+    };
+    document.addEventListener("keydown", closeOnEscape);
+    const trigger = menuButton.current;
+    return () => {
+      document.removeEventListener("keydown", closeOnEscape);
+      trigger?.focus();
+    };
+  }, [mobileOpen]);
 
   const handleLogout = async () => {
     try {
@@ -121,12 +146,14 @@ export default function Shell({ children }) {
     }
   };
 
+  const dashboardPath = preview ? "/" : "/dashboard";
   const currentPageTitle = pageTitleMap[location.pathname] || "Dashboard";
   const userInitial = (user?.name || "M").charAt(0).toUpperCase();
   const displayWalletId = wallet?.walletId || "—";
 
   return (
-    <div className="shell-root-layout">
+    <div className="shell-root-layout" data-bs-theme="dark">
+      <a className="shell-skip" href="#wallet-content">Skip to content</a>
       <NotificationToast />
 
       {mobileOpen && (
@@ -138,13 +165,14 @@ export default function Shell({ children }) {
       )}
 
       {/* ================= DARK NAVY SIDEBAR ================= */}
-      <aside className={`shell-sidebar ${mobileOpen ? "open" : ""}`}>
+      <aside id="wallet-menu" className={`shell-sidebar ${mobileOpen ? "open" : ""}`}>
+        <button ref={closeButton} className="shell-drawer-close" aria-label="Close menu" onClick={() => setMobileOpen(false)}>×</button>
         {/* Brand */}
         <div className="shell-sidebar-brand">
-          <NavLink to="/dashboard" className="shell-brand-link" onClick={() => setMobileOpen(false)}>
+          <NavLink to={dashboardPath} className="shell-brand-link" onClick={() => setMobileOpen(false)}>
             <div className="shell-brand-icon">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-                <rect x="2" y="5" width="20" height="15" rx="3" fill="#2563eb" />
+                <rect x="2" y="5" width="20" height="15" rx="3" stroke="white" strokeWidth="1.6" />
                 <path
                   d="M17 12.5C17 11.6716 17.6716 11 18.5 11H22V14H18.5C17.6716 14 17 13.3284 17 12.5Z"
                   fill="#ffffff"
@@ -163,7 +191,7 @@ export default function Shell({ children }) {
           {navItems.map((item) => (
             <NavLink
               key={item.path}
-              to={item.path}
+              to={item.path === "/dashboard" ? dashboardPath : item.path}
               className={({ isActive }) =>
                 `shell-nav-item ${isActive ? "active" : ""}`
               }
@@ -184,14 +212,14 @@ export default function Shell({ children }) {
           <NavLink to="/security" className="shell-freeze-link">
             <span className="shell-ws-icon">❄️</span>
             <div>
-              <strong>Wallet active</strong>
-              <small>Freeze instantly if you lose access.</small>
+              <strong>{wallet.status === "FROZEN" ? "Wallet frozen" : wallet.status === "ACTIVE" ? "Wallet active" : "Wallet security"}</strong>
+              <small>Manage wallet security</small>
             </div>
           </NavLink>
         </div>
 
         {/* User bar at bottom */}
-        <div className="shell-user-bar">
+        {preview ? <NavLink className="shell-create-wallet" to="/register">Create a wallet ↗</NavLink> : <div className="shell-user-bar">
           <div className="shell-user-avatar">{userInitial}</div>
           <div className="shell-user-info">
             <strong className="shell-user-name">{user?.name || "Member"}</strong>
@@ -210,25 +238,26 @@ export default function Shell({ children }) {
               <line x1="21" y1="12" x2="9" y2="12" />
             </svg>
           </button>
-        </div>
+        </div>}
       </aside>
 
       {/* ================= MAIN CONTENT AREA ================= */}
-      <div className="shell-main-wrapper">
+      <div className="shell-main-wrapper" inert={mobileOpen}>
         {/* Top Header Bar */}
         <header className="shell-top-header">
           <div className="shell-header-left">
             <button
               type="button"
-              className="shell-mobile-menu-btn"
+              className="shell-mobile-menu-btn" ref={menuButton} aria-expanded={mobileOpen} aria-controls="wallet-menu"
               onClick={() => setMobileOpen(!mobileOpen)}
               aria-label="Toggle mobile menu"
             >
               ☰
             </button>
+            {wallet.status && <span className={`shell-mobile-status ${wallet.status === "ACTIVE" ? "active" : ""}`}>{wallet.status}</span>}
 
             <nav className="shell-breadcrumbs" aria-label="Breadcrumbs">
-              <NavLink to="/dashboard" className="breadcrumb-root">
+              <NavLink to={dashboardPath} className="breadcrumb-root">
                 WalletX
               </NavLink>
               <span className="breadcrumb-separator">/</span>
@@ -260,11 +289,17 @@ export default function Shell({ children }) {
               </svg>
               {unreadCount > 0 && <span className="shell-bell-indicator" />}
             </NavLink>
+            {preview ? <NavLink className="shell-login" to="/login">Log in</NavLink> : <NavLink className="shell-user-avatar shell-profile-link" to="/profile" aria-label="Profile">{userInitial}</NavLink>}
           </div>
         </header>
 
         {/* Page Content */}
-        <main className="shell-page-content">{children}</main>
+        <main id="wallet-content" tabIndex={-1} className="shell-page-content">{children}</main>
+        <nav aria-label="Mobile navigation" className="shell-bottom-nav">
+          {navItems.filter(item => ["/dashboard", "/send", "/receive", "/transactions", "/security"].includes(item.path)).map(item => (
+            <NavLink key={item.path} to={item.path === "/dashboard" ? dashboardPath : item.path}>{item.icon}<span>{({ "/send": "Send", "/transactions": "History" })[item.path] || item.label}</span></NavLink>
+          ))}
+        </nav>
       </div>
     </div>
   );

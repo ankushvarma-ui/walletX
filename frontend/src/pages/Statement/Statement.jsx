@@ -73,23 +73,24 @@ export default function Statement() {
     };
   }, [entries, loading]);
 
+  const invalidRange = fromDate && toDate && fromDate > toDate;
+
   const handlePageChange = (newPage) => {
     setLoading(true);
     setPage(newPage);
   };
 
   return (
-    <Page title="Statement" subtitle="Your official wallet statement and records.">
+    <Page title="Statement" subtitle="Review your wallet activity or export a PDF for a date range.">
       <section className="panel">
         <div className="panel-title mb-3">
-          <h2>Ledger statement</h2>
-          <span className="badge bg-light text-navy border px-2 py-1">Official Records</span>
+          <h2>Export statement</h2>
         </div>
 
-        <div className="statement-filters mb-4 p-3 bg-light rounded border d-flex flex-wrap align-items-end gap-3">
+        <div className="statement-filters">
           <div className="field-inline">
             <label htmlFor="stmt-from" className="form-label mb-1">
-              From Date
+              From date
             </label>
             <input
               id="stmt-from"
@@ -102,7 +103,7 @@ export default function Statement() {
 
           <div className="field-inline">
             <label htmlFor="stmt-to" className="form-label mb-1">
-              To Date
+              To date
             </label>
             <input
               id="stmt-to"
@@ -115,18 +116,19 @@ export default function Statement() {
 
           <a
             className="btn btn-primary"
-            href={walletApi.ledgerPdfUrl({ fromDate, toDate })}
+            href={invalidRange ? undefined : walletApi.ledgerPdfUrl({ fromDate, toDate })}
+            aria-disabled={Boolean(invalidRange)}
             target="_blank"
             rel="noreferrer"
           >
-            <span>Download Official PDF</span>
+            <span>Download PDF</span>
             <span aria-hidden="true">↓</span>
           </a>
         </div>
 
-        <p className="text-muted small mb-3">
-          Date filters scope the official generated PDF download. On-screen rows show your complete paginated ledger entries.
-        </p>
+        {invalidRange && <Alert>Choose an end date on or after the start date.</Alert>}
+
+        <div className="panel-title mt-4"><h2>Ledger activity</h2></div>
 
         {error ? (
           <Alert>{error}</Alert>
@@ -147,7 +149,7 @@ export default function Statement() {
             ))}
           </div>
         ) : (
-          <EmptyState text="No ledger entries recorded yet." />
+          <EmptyState text="No ledger entries yet." />
         )}
 
         <div className="pagination-row">
@@ -159,7 +161,7 @@ export default function Statement() {
             ← Previous
           </button>
 
-          <span className="fw-semibold text-navy">Page {page}</span>
+          <span className="fw-semibold">Page {page}</span>
 
           <button
             className="btn btn-light"

@@ -35,8 +35,6 @@ export default function Page({
   return (
     <div ref={containerRef} className="page-container">
       <header className="page-heading">
-        <p className="eyebrow">WALLETX</p>
-
         <h1>{title}</h1>
 
         <p>{subtitle}</p>
@@ -45,4 +43,4 @@ export default function Page({
       {children}
     </div>
   );
-}
+}

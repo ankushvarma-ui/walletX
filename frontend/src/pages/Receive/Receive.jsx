@@ -1,3 +1,4 @@
+import QRCode from "qrcode";
 import { useState, useEffect } from "react";
 
 import { useAuth } from "../../context/AuthContext";
@@ -13,7 +14,9 @@ export default function Receive() {
 
   const [copiedId, setCopiedId] = useState(false);
   const [copiedPhone, setCopiedPhone] = useState(false);
+  const [qr, setQr] = useState(null);
   const [shared, setShared] = useState(false);
+  const [ledgerError, setLedgerError] = useState("");
   const [lastIncoming, setLastIncoming] = useState(null);
 
   useEffect(() => {
@@ -23,7 +26,7 @@ export default function Receive() {
 
     // Query real latest credit from database
     walletApi
-      .ledger({ limit: 10 })
+      .ledger({ limit: 1, type: "CREDIT" })
       .then((res) => {
         const list = res.data?.entries || [];
         const incoming = list.find(entryIsCredit);
@@ -31,9 +34,19 @@ export default function Receive() {
           setLastIncoming(incoming);
         }
       })
-      .catch(() => {});
+      .catch(err => setLedgerError(err.message));
   }, [wallet.walletId, fetchWallet]);
 
+  useEffect(() => {
+    if (!wallet.walletId) return;
+    let active = true;
+    QRCode.toDataURL(wallet.walletId, { width: 400, margin: 3, errorCorrectionLevel: "M" })
+      .then(url => { if (active) setQr({ walletId: wallet.walletId, url }); })
+      .catch(() => { if (active) setQr({ walletId: wallet.walletId, url: null }); });
+    return () => { active = false; };
+  }, [wallet.walletId]);
+
+  const walletQr = qr?.walletId === wallet.walletId ? qr?.url : null;
   const displayWalletId = wallet.walletId || "—";
   const displayPhone = user?.phoneNumber || "Not registered";
   const displayName = user?.name || "Member";
@@ -51,7 +64,7 @@ export default function Receive() {
         message: "Wallet ID copied to clipboard.",
       });
     } catch {
-      // Fallback
+      showToast({ variant: "danger", message: "Could not copy. Select and copy the details manually." });
     }
   };
 
@@ -67,7 +80,7 @@ export default function Receive() {
         message: "Phone number copied to clipboard.",
       });
     } catch {
-      // Fallback
+      showToast({ variant: "danger", message: "Could not copy. Select and copy the details manually." });
     }
   };
 
@@ -83,7 +96,12 @@ export default function Receive() {
         // Cancelled
       }
     } else {
-      await navigator.clipboard.writeText(textToShare);
+      try {
+        await navigator.clipboard.writeText(textToShare);
+      } catch {
+        showToast({ variant: "danger", message: "Sharing is unavailable. Copy your wallet ID manually." });
+        return;
+      }
       setShared(true);
       setTimeout(() => setShared(false), 2500);
       showToast({
@@ -100,7 +118,7 @@ export default function Receive() {
       <header className="receive-page-header">
         <h1 className="receive-page-title">Receive money</h1>
         <p className="receive-page-subtitle">
-          Share these details with another WalletX user. No QR — backend does not support it.
+          Share your wallet QR code, ID or registered phone number.
         </p>
       </header>
 
@@ -108,17 +126,25 @@ export default function Receive() {
       <div className="receive-main-grid">
         {/* LEFT COLUMN: YOUR WALLET CARD (Dark Navy Container) */}
         <div className="receive-wallet-card">
-          <span className="rwc-eyebrow">YOUR WALLET CARD</span>
-
           <div className="rwc-user-row">
             <div className="rwc-avatar">{userInitial}</div>
             <div className="rwc-user-meta">
               <strong className="rwc-user-name">{displayName}</strong>
               <small className="rwc-user-since">
-                {wallet.status || "Active"} • Personal Wallet
+                {wallet.status || "Unavailable"} • Personal Wallet
               </small>
             </div>
           </div>
+
+          <section className="receive-qr" aria-label="Wallet QR code">
+            {walletQr && <img src={walletQr} alt="QR code containing your WalletX wallet ID" width="208" height="208" />}
+            <div>
+              <h2>Wallet QR</h2>
+              <p>{walletQr ? "Scan to copy the wallet ID for a WalletX transfer."
+                : qr ? "QR unavailable. You can still share your wallet ID."
+                : "Preparing your wallet QR…"}</p>
+            </div>
+          </section>
 
           {/* Box 1: Wallet ID */}
           <div className="rwc-data-box">
@@ -163,6 +189,7 @@ export default function Receive() {
           </div>
 
           {/* Share Button */}
+          <div className="receive-share-actions">
           <button
             type="button"
             className="btn-rwc-share"
@@ -178,6 +205,8 @@ export default function Receive() {
             </svg>
             {shared ? "Details Copied to Clipboard!" : "Share wallet info"}
           </button>
+          {walletQr && <a className="btn btn-light" href={walletQr} download={"walletx-" + wallet.walletId + ".png"}>Save QR</a>}
+          </div>
         </div>
 
         {/* RIGHT COLUMN: Guide & Last Incoming Banner */}
@@ -224,7 +253,7 @@ export default function Receive() {
                   +{money(lastIncoming.credit)} • TXN #{String(lastIncoming.transaction).slice(0, 8)}
                 </>
               ) : (
-                "No incoming transfers recorded yet."
+                ledgerError || "No incoming transfers recorded yet."
               )}
             </p>
           </div>

@@ -5,7 +5,7 @@ import { animate } from "animejs";
 import { useAuth } from "../../context/AuthContext";
 import { useNotifications } from "../../context/NotificationContext";
 import { walletApi } from "../../services/api";
-import { money } from "../../utils/format";
+import { money, paise, decimalAmount } from "../../utils/format";
 import Alert from "../../components/Alert";
 
 import "./Send.css";
@@ -13,7 +13,7 @@ import "./Send.css";
 const PRESET_AMOUNTS = [100, 500, 1000, 2000, 5000];
 
 export default function Send() {
-  const { wallet, setWalletInfo, fetchWallet } = useAuth();
+  const { wallet, fetchWallet } = useAuth();
   const { showToast, refreshNotifications } = useNotifications();
 
   // Mode: "walletId" vs "phone"
@@ -33,6 +33,10 @@ export default function Send() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [successData, setSuccessData] = useState(null);
+
+
+  const pinField = useRef(null);
+  useEffect(() => { if (step === 4) pinField.current?.focus(); }, [step]);
 
   const containerRef = useRef(null);
 
@@ -59,9 +63,11 @@ export default function Send() {
   }, [step]);
 
   // Balance calculation
-  const numericBalance = Number(wallet.balance) || 0;
+  const available = paise(wallet.balance);
+  const requested = paise(amount);
   const numericAmount = Number(amount) || 0;
-  const balanceAfter = Math.max(numericBalance - numericAmount, 0);
+  const balanceAfter = available !== null && requested !== null && available >= requested
+    ? decimalAmount(available - requested) : null;
 
   // Real database lookup by phone number
   const handlePhoneLookup = async (e) => {
@@ -115,8 +121,8 @@ export default function Send() {
     setRecipient({
       name: "WalletX Recipient",
       walletId: cleanId,
-      phoneNumber: "Active Account",
-      verified: true,
+      phoneNumber: null,
+      verified: false,
     });
     setStep(3);
   };
@@ -133,17 +139,14 @@ export default function Send() {
   const handleExecuteTransfer = async () => {
     setError("");
 
-    if (numericAmount <= 0) {
+    if (!requested) {
       setError("Please enter a valid transfer amount.");
       return;
     }
 
-    if (numericAmount > numericBalance) {
-      setError("Insufficient wallet balance.");
-      return;
-    }
 
-    if (upiPin.length !== 6 && upiPin.length !== 4) {
+
+    if (upiPin.length !== 6) {
       setError("Please enter your complete UPI PIN.");
       return;
     }
@@ -157,32 +160,26 @@ export default function Send() {
     setBusy(true);
 
     try {
-      // 1. Verify UPI PIN if set
-      try {
-        await walletApi.verifyPin(upiPin);
-      } catch (pinErr) {
-        if (pinErr.status !== 404) {
-          throw pinErr;
-        }
-      }
-
-      // 2. Generate unique idempotency key
-      const idempotencyKey = `tx-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`;
-
-      // 3. Execute transfer
+      const storageKey = "walletx.transfer." + wallet.walletId;
+      const intent = JSON.stringify([targetWalletId, amount]);
+      const pending = JSON.parse(sessionStorage.getItem(storageKey) || "null");
+      const key = pending?.intent === intent ? pending.key : crypto.randomUUID();
+      sessionStorage.setItem(storageKey, JSON.stringify({ intent, key }));
       const res = await walletApi.transfer(
         {
           receiverWalletId: targetWalletId,
-          amount: numericAmount,
+          amount,
+          upiPin,
         },
-        idempotencyKey
+        key
       );
 
       const txResult = res.data || res;
       setSuccessData(txResult);
 
       // Refresh wallet & notification state
-      setWalletInfo({ balance: balanceAfter });
+      sessionStorage.removeItem(storageKey);
+      setUpiPin("");
       void fetchWallet();
       void refreshNotifications();
 
@@ -206,7 +203,7 @@ export default function Send() {
       <header className="send-page-header">
         <h1 className="send-page-title">Send money</h1>
         <p className="send-page-subtitle">
-          Available balance {money(numericBalance)} • Protected by backend idempotency guarantees.
+          Available balance {available === null ? "unavailable" : money(wallet.balance)} • Protected by backend idempotency guarantees.
         </p>
       </header>
 
@@ -253,7 +250,7 @@ export default function Send() {
             <div className="send-success-view">
               <div className="success-icon-badge">✓</div>
               <h2>Money sent successfully!</h2>
-              <p className="success-amount-display">₹ {numericAmount.toLocaleString("en-IN")}.00</p>
+              <p className="success-amount-display">{money(successData.amount)}</p>
               <p className="success-recipient-lead">
                 Sent to <strong>{recipient?.name}</strong> ({recipient?.walletId})
               </p>
@@ -269,7 +266,7 @@ export default function Send() {
                 </div>
                 <div className="smb-row">
                   <span>Date & Time</span>
-                  <span>{new Date().toLocaleString("en-IN")}</span>
+                  <span>{new Date(successData.createdAt).toLocaleString("en-IN")}</span>
                 </div>
               </div>
 
@@ -285,19 +282,20 @@ export default function Send() {
           ) : (
             /* STEPS 1-4: TRANSFER WORKFLOW */
             <>
+              <fieldset disabled={step === 4 || busy}>
               {/* Wallet ID vs Phone Tabs */}
               <div className="send-mode-tabs">
                 <button
                   type="button"
                   className={`send-tab-btn ${lookupMode === "walletId" ? "active" : ""}`}
-                  onClick={() => setLookupMode("walletId")}
+                  onClick={() => { setLookupMode("walletId"); setRecipient(null); setStep(1); }}
                 >
                   Wallet ID
                 </button>
                 <button
                   type="button"
                   className={`send-tab-btn ${lookupMode === "phone" ? "active" : ""}`}
-                  onClick={() => setLookupMode("phone")}
+                  onClick={() => { setLookupMode("phone"); setRecipient(null); setStep(1); }}
                 >
                   Phone number
                 </button>
@@ -307,14 +305,14 @@ export default function Send() {
               {lookupMode === "phone" ? (
                 <form onSubmit={handlePhoneLookup} className="send-lookup-form">
                   <div className="send-field-group">
-                    <label>Recipient's registered phone number</label>
+                    <label htmlFor="recipient-phone">Registered phone number</label>
                     <div className="d-flex gap-2">
                       <input
-                        type="tel"
+                        id="recipient-phone" type="tel"
                         className="send-text-input"
                         placeholder="10-digit phone (e.g. 9820012345)"
                         value={receiverPhone}
-                        onChange={(e) => setReceiverPhone(e.target.value)}
+                        onChange={(e) => { setReceiverPhone(e.target.value); setRecipient(null); setStep(1); }}
                       />
                       <button type="submit" className="btn-lookup-phone" disabled={busy}>
                         {busy ? "Finding…" : "Verify"}
@@ -325,14 +323,14 @@ export default function Send() {
               ) : (
                 <form onSubmit={handleWalletIdSubmit} className="send-lookup-form">
                   <div className="send-field-group">
-                    <label>Recipient's Wallet ID</label>
+                    <label htmlFor="recipient-id">Wallet ID</label>
                     <div className="d-flex gap-2">
                       <input
                         type="text"
                         className="send-text-input"
-                        placeholder="e.g. WX91027ABCDE"
+                        id="recipient-id" placeholder="Enter wallet ID"
                         value={receiverWalletId}
-                        onChange={(e) => setReceiverWalletId(e.target.value)}
+                        onChange={(e) => { setReceiverWalletId(e.target.value); setRecipient(null); }}
                       />
                       <button type="submit" className="btn-lookup-phone">
                         Continue
@@ -351,10 +349,10 @@ export default function Send() {
                   <div className="recipient-info">
                     <div className="recipient-name-row">
                       <strong>{recipient.name}</strong>
-                      <span className="recipient-badge-verified">• Verified</span>
+                      {recipient.verified && <span className="recipient-badge-verified">• Verified</span>}
                     </div>
                     <small>
-                      {recipient.walletId} • {recipient.phoneNumber}
+                      {recipient.walletId}{recipient.phoneNumber && ` • ${recipient.phoneNumber}`}
                     </small>
                   </div>
                   <div className="recipient-check-icon">
@@ -368,18 +366,19 @@ export default function Send() {
 
               {/* Amount Input */}
               <div className="send-amount-section">
-                <label className="amount-label">Amount (INR)</label>
+                <label htmlFor="transfer-amount" className="amount-label">Amount (INR)</label>
                 <div className="amount-input-box">
                   <span className="currency-symbol">₹</span>
                   <input
+                    inputMode="decimal"
                     type="number"
-                    min="1"
-                    className="amount-number-input"
+                    min="0.01" step="0.01"
+                    id="transfer-amount" className="amount-number-input"
                     placeholder="0"
                     value={amount}
                     onChange={(e) => setAmount(e.target.value)}
                   />
-                  <span className="amount-decimal">.00</span>
+
                 </div>
 
                 {/* Preset Chips */}
@@ -400,55 +399,47 @@ export default function Send() {
               {/* Fee Breakdown Card */}
               <div className="send-breakdown-card">
                 <div className="breakdown-row">
-                  <span>Recipient gets</span>
-                  <strong>₹{numericAmount.toLocaleString("en-IN")}.00</strong>
+                  <span>Transfer amount</span>
+                  <strong>{money(amount)}</strong>
                 </div>
                 <div className="breakdown-row">
-                  <span>Fee</span>
+                  <span>Platform fee</span>
                   <span className="free-tag">Free • virtual</span>
                 </div>
                 <div className="breakdown-row total-row">
                   <span>Balance after</span>
-                  <strong>₹{balanceAfter.toLocaleString("en-IN")}.00</strong>
+                  <strong>{balanceAfter === null ? "—" : money(balanceAfter)}</strong>
                 </div>
               </div>
 
+              </fieldset>
               {/* Action Buttons */}
               <div className="send-action-buttons">
                 <button
                   type="button"
                   className="btn-send-back"
-                  onClick={() => setStep((s) => Math.max(s - 1, 1))}
-                  disabled={step <= 1}
+                  onClick={() => { setUpiPin(""); setStep(step === 4 ? 3 : 1); }}
+                  disabled={busy || step <= 1}
                 >
-                  Back
+                  {step === 4 ? "Edit transfer" : "Back"}
                 </button>
 
-                {step === 4 ? (
-                  <button
-                    type="button"
-                    className="btn-send-confirm"
-                    onClick={handleExecuteTransfer}
-                    disabled={busy || numericAmount <= 0}
-                  >
-                    {busy ? "Processing transfer…" : "Confirm & Send Money →"}
-                  </button>
-                ) : (
+                {step !== 4 && (
                   <button
                     type="button"
                     className="btn-send-next"
                     onClick={() => {
-                      if (!recipient && !receiverWalletId.trim()) {
+                      if (!recipient) {
                         setError("Please enter or verify a recipient first.");
                         return;
                       }
-                      if (numericAmount <= 0) {
+                      if (!requested) {
                         setError("Please enter an amount to transfer.");
                         return;
                       }
                       setStep(4);
                     }}
-                    disabled={numericAmount <= 0}
+                    disabled={!requested}
                   >
                     Review & enter UPI PIN →
                   </button>
@@ -463,18 +454,17 @@ export default function Send() {
         </div>
 
         {/* RIGHT COLUMN: Keypad & Step 4 Preview */}
-        <div className="send-right-column">
+        {step !== 5 && <div className="send-right-column" data-step={step}>
           <div className="send-pin-keypad-card">
-            <span className="keypad-title">UPI PIN • STEP 4 PREVIEW</span>
-
-            {/* PIN Dots (4 or 6 boxes) */}
-            <div className="pin-dots-display">
-              {[0, 1, 2, 3, 4, 5].map((idx) => (
-                <div key={idx} className={`pin-dot-box ${upiPin.length > idx ? "filled" : ""}`}>
-                  {upiPin.length > idx ? "•" : ""}
-                </div>
-              ))}
-            </div>
+            <h2 className="keypad-title">Review transfer</h2>
+            <p className="review-amount">{requested ? money(amount) : "—"}</p>
+            <p className="review-recipient">{recipient?.walletId || "Choose a recipient"}</p>
+            {step === 4 && <>
+              <label htmlFor="transfer-pin">Six-digit UPI PIN</label>
+              <input id="transfer-pin" ref={pinField} type="password" inputMode="numeric"
+                autoComplete="off" maxLength={6} value={upiPin} disabled={busy}
+                onChange={event => setUpiPin(event.target.value.replace(/\D/g, ""))}
+                onKeyDown={event => { if (event.key === "Enter" && upiPin.length === 6 && !busy) handleExecuteTransfer(); }} />
 
             {/* Numeric Keypad */}
             <div className="numeric-keypad-grid">
@@ -505,17 +495,13 @@ export default function Send() {
                 ⌫
               </button>
             </div>
+            <button className="btn-send-confirm review-submit" type="button" disabled={busy || upiPin.length !== 6} onClick={handleExecuteTransfer}>
+              {busy ? "Sending…" : "Confirm and send " + money(amount)}
+            </button>
+            </>}
           </div>
+        </div>}
 
-          {/* Warning banner */}
-          <div className="send-warning-banner">
-            <span className="warning-icon">⚠️</span>
-            <p>
-              Confirm on the next screen before money moves.
-              Success shows only after backend confirmation.
-            </p>
-          </div>
-        </div>
       </div>
     </div>
   );

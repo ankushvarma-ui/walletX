@@ -6,36 +6,44 @@ import { useAuth } from "../../context/AuthContext";
 import { useNotifications } from "../../context/NotificationContext";
 import { walletApi } from "../../services/api";
 import { money } from "../../utils/format";
-import Coin3D from "../../components/Coin3D";
+import WalletVault from "../../components/WalletVault";
 
 import "./Dashboard.css";
 
-export default function Dashboard() {
+const previewEntries = [
+  { transaction: "WX48210", description: "Aarav Mehta", debit: "2400", date: "2026-11-27T14:41:00+05:30" },
+  { transaction: "WX72354", description: "Salary top-up", credit: "12500", date: "2026-11-26T09:02:00+05:30" },
+  { transaction: "WX91027", description: "Sana Kapoor", debit: "850", date: "2026-11-23T18:18:00+05:30" },
+];
+const previewActivity = {
+  days: Array.from({ length: 7 }, (_, i) => ({
+    day: `2026-11-${23 + i}`, credit: i === 3 ? 12500 : 0, debit: i === 0 ? 850 : i === 4 ? 2400 : 0,
+  })),
+  totalIn: 12500, totalOut: 3250,
+};
+
+export default function Dashboard({ preview = false }) {
   const { user, wallet, fetchWallet } = useAuth();
   const { notifications, unreadCount } = useNotifications();
 
-  const [entries, setEntries] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [activity, setActivity] = useState(preview ? previewActivity : null);
+  const [entries, setEntries] = useState(preview ? previewEntries : []);
+  const [loading, setLoading] = useState(!preview);
   const [error, setError] = useState("");
   const [pinSet, setPinSet] = useState(null);
-  const [hideBalance, setHideBalance] = useState(false);
-  const [activeDateStr, setActiveDateStr] = useState("");
+  const [recentType, setRecentType] = useState("all");
+  const [hideBalance, setHideBalance] = useState(() => localStorage.getItem("walletx.hideBalance") === "true");
+  const activeDateStr = new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "short" });
 
   const contentRef = useRef(null);
-
-  useEffect(() => {
-    const now = new Date();
-    const options = { weekday: "long", day: "numeric", month: "short" };
-    setActiveDateStr(now.toLocaleDateString("en-IN", options));
-  }, []);
 
   const loadData = useCallback(() => {
     setLoading(true);
     void fetchWallet();
 
-    walletApi
-      .ledger({ limit: 6 })
-      .then((r) => {
+    Promise.all([walletApi.ledger({ limit: 6 }), walletApi.weekly()])
+      .then(([r, weekly]) => {
+        setActivity(weekly.data);
         const list = r.data?.entries || [];
         setEntries(list);
         setError("");
@@ -50,8 +58,8 @@ export default function Dashboard() {
   }, [fetchWallet]);
 
   useEffect(() => {
-    loadData();
-  }, [loadData]);
+    if (!preview) loadData();
+  }, [loadData, preview]);
 
   // Anime.js entrance animation
   useEffect(() => {
@@ -73,26 +81,28 @@ export default function Dashboard() {
   }, []);
 
   const balanceKnown = wallet.balance !== null && wallet.balance !== undefined;
-  const displayBalance = balanceKnown ? money(wallet.balance) : "₹ 0.00";
+  const displayBalance = preview ? money(50000) : balanceKnown ? money(wallet.balance) : "Unavailable";
   const firstName = user?.name ? user.name.split(" ")[0] : "Member";
   const displayWalletId = wallet.walletId || "—";
 
-  // Real database-calculated totals
-  const totalIn = entries.reduce((acc, tx) => acc + (tx.credit ? Number(tx.credit) : 0), 0);
-  const totalOut = entries.reduce((acc, tx) => acc + (tx.debit ? Number(tx.debit) : 0), 0);
+  const chartDays = activity?.days || [];
+  const peakVolume = Math.max(1, ...chartDays.flatMap(day => [Number(day.credit), Number(day.debit)]));
+
+  const recentEntries = entries.filter(entry => recentType === "all" ||
+    (recentType === "credit" ? entry.credit != null : entry.debit != null));
 
   return (
     <div ref={contentRef} className="dashboard-page-container">
       {/* 1. TOP HEADER & GREETING */}
       <header className="dashboard-header-row dashboard-card-anim">
         <div className="dashboard-greeting-col">
-          <h1 className="dashboard-greeting-title">Namaste, {firstName}</h1>
+          <h1 className="dashboard-greeting-title">{preview ? "Wallet overview" : `Namaste, ${firstName}`}</h1>
           <p className="dashboard-greeting-subtext">
-            {activeDateStr} • Wallet {displayWalletId} • {wallet.status || "Active"}
+            {preview ? "Explore a sample wallet or sign in to open yours." : `${activeDateStr} • Wallet ${displayWalletId} • ${wallet.status || "Loading…"}`}
           </p>
         </div>
 
-        <div className="dashboard-header-actions">
+        {preview ? <NavLink to="/register" className="btn-dash-topup">Create a wallet ↗</NavLink> : <div className="dashboard-header-actions">
           <NavLink to="/statement" className="btn-dash-outline">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
@@ -104,7 +114,7 @@ export default function Dashboard() {
           <NavLink to="/receive" className="btn-dash-topup">
             + Receive funds
           </NavLink>
-        </div>
+        </div>}
       </header>
 
       {error && <div className="alert alert-danger mb-3">{error}</div>}
@@ -117,14 +127,14 @@ export default function Dashboard() {
           <section className="dashboard-balance-card dashboard-card-anim">
             <div className="dbc-content-side">
               <div className="dbc-header-row">
-                <span className="dbc-label">AVAILABLE BALANCE • INR</span>
+                <span className="dbc-label">{preview ? "SAMPLE BALANCE" : "AVAILABLE BALANCE"} • INR</span>
                 <button
                   type="button"
                   className="dbc-eye-btn"
                   onClick={() => setHideBalance(!hideBalance)}
                   title={hideBalance ? "Show balance" : "Hide balance"}
                 >
-                  👁️ {hideBalance ? "Show" : "Hide with one tap"}
+                  {hideBalance ? "Show balance" : "Hide balance"}
                 </button>
               </div>
 
@@ -135,7 +145,7 @@ export default function Dashboard() {
               </div>
 
               <p className="dbc-micro-subtext">
-                Virtual money • Real-time database balance
+                {preview ? "Sample wallet · Virtual rupees" : `Virtual wallet · ${displayWalletId}`}
               </p>
 
               <div className="dbc-action-buttons">
@@ -157,20 +167,23 @@ export default function Dashboard() {
                   Receive
                 </NavLink>
 
-                <button
+                {!preview && <button
                   type="button"
                   className="btn-dbc-refresh"
                   onClick={loadData}
                   title="Refresh wallet balance"
                 >
                   ⇄
-                </button>
+                </button>}
               </div>
             </div>
 
             {/* 3D Gold Coin with ₹ */}
             <div className="dbc-coin-side">
-              <Coin3D size={135} interactive={true} spinSpeed={0.016} />
+              <div className="vault-medallion" aria-hidden="true">
+                <div className="vault-token"><b>₹</b><span>WalletX</span></div>
+              </div>
+              <WalletVault />
             </div>
           </section>
 
@@ -183,13 +196,19 @@ export default function Dashboard() {
               </NavLink>
             </div>
 
+            <div className="dtc-filters" aria-label="Recent transaction type">
+              {["all", "credit", "debit"].map(type => (
+                <button key={type} type="button" className="wallet-filter" aria-pressed={recentType === type}
+                  onClick={() => setRecentType(type)}>{{ all: "All", credit: "Credits", debit: "Debits" }[type]}</button>
+              ))}
+            </div>
             <div className="dtc-list">
               {loading ? (
                 <div className="py-4 text-center text-muted">
-                  <small>Loading transactions from database…</small>
+                  <small>Loading transactions…</small>
                 </div>
-              ) : entries.length > 0 ? (
-                entries.map((tx, idx) => {
+              ) : recentEntries.length > 0 ? (
+                recentEntries.map((tx, idx) => {
                   const isDebit = tx.debit !== null && tx.debit !== undefined;
                   const amt = isDebit ? tx.debit : tx.credit;
                   const formattedAmt = money(amt);
@@ -230,8 +249,8 @@ export default function Dashboard() {
               ) : (
                 /* Honest Empty State when database has 0 transactions */
                 <div className="py-4 text-center text-muted">
-                  <p className="mb-1 fw-semibold text-secondary">No transactions in database yet.</p>
-                  <small>Send or receive money to generate your first ledger entry.</small>
+                  <p className="mb-1 fw-semibold">No matching transactions.</p>
+                  <small>Send or receive money to see it here.</small>
                 </div>
               )}
             </div>
@@ -296,31 +315,31 @@ export default function Dashboard() {
           <section className="dashboard-health-card dashboard-card-anim">
             <span className="health-shield-icon">🛡️</span>
             <div>
-              <strong>Wallet healthy.</strong>
+              <strong>Wallet security</strong>
               <span>
-                {pinSet ? " PIN set • " : " Set UPI PIN in Security • "}
-                1 active session • No freeze.
+                {preview ? " Sign in to manage your UPI PIN and wallet freeze." : pinSet === null ? " PIN status unavailable • " : pinSet ? " PIN set • " : " Set UPI PIN in Security • "}
+                {!preview && (wallet.status ?? "Wallet status unavailable")}
               </span>
             </div>
           </section>
 
           {/* THIS WEEK CHART (Real database calculations) */}
-          <section className="dashboard-side-card dashboard-card-anim">
+          <section className="dashboard-side-card dashboard-week dashboard-card-anim">
             <h3 className="side-card-title">This week</h3>
 
             <div className="chart-bars-row">
-              <div className="chart-bar-col"><div className="c-bar" style={{ height: entries.length > 0 ? "35%" : "15%" }} /></div>
-              <div className="chart-bar-col"><div className="c-bar" style={{ height: entries.length > 1 ? "50%" : "20%" }} /></div>
-              <div className="chart-bar-col"><div className="c-bar" style={{ height: entries.length > 2 ? "65%" : "25%" }} /></div>
-              <div className="chart-bar-col"><div className="c-bar" style={{ height: entries.length > 3 ? "45%" : "20%" }} /></div>
-              <div className="chart-bar-col"><div className="c-bar" style={{ height: entries.length > 4 ? "75%" : "30%" }} /></div>
-              <div className="chart-bar-col"><div className="c-bar active-bar" style={{ height: entries.length > 0 ? "90%" : "40%" }} /></div>
-              <div className="chart-bar-col"><div className="c-bar" style={{ height: entries.length > 0 ? "55%" : "20%" }} /></div>
+              {chartDays.map(day => (
+                <div className="chart-bar-col" key={day.day} title={`${day.day}: in ${money(day.credit)}, out ${money(day.debit)}`}>
+                  <div className="c-bar inflow" style={{ height: `${100 * Number(day.credit) / peakVolume}%` }} />
+                  <div className="c-bar outflow" style={{ height: `${100 * Number(day.debit) / peakVolume}%` }} />
+                  <small>{new Date(day.day).toLocaleDateString("en-IN", { weekday: "narrow", timeZone: "UTC" })}</small>
+                </div>
+              ))}
             </div>
 
             <div className="chart-footer-totals">
-              <span className="total-in">In {money(totalIn)}</span>
-              <span className="total-out">Out {money(totalOut)}</span>
+              <span className="total-in">In {activity ? money(activity.totalIn) : "—"}</span>
+              <span className="total-out">Out {activity ? money(activity.totalOut) : "—"}</span>
             </div>
           </section>
 
@@ -350,7 +369,7 @@ export default function Dashboard() {
                   </div>
                 ))
               ) : (
-                <p className="text-muted small m-0 py-2">No notifications in database.</p>
+                <p className="text-muted small m-0 py-2">No notifications yet.</p>
               )}
             </div>
           </section>

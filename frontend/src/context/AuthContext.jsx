@@ -77,6 +77,7 @@ export function AuthProvider({ children }) {
           balance: res.wallet.balance,
           currency: res.wallet.currency,
           status: res.wallet.status,
+          ownerFrozen: res.wallet.ownerFrozen,
           createdAt: res.wallet.createdAt ?? null,
         });
       }

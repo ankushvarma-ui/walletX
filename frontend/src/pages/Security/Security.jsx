@@ -9,7 +9,7 @@ import Alert from "../../components/Alert";
 import "./Security.css";
 
 export default function Security() {
-  const { setWalletInfo, logout } = useAuth();
+  const { wallet, setWalletInfo, logout } = useAuth();
   const { showToast } = useNotifications();
   const navigate = useNavigate();
 
@@ -21,22 +21,29 @@ export default function Security() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
-  const [freezeConfirmed, setFreezeConfirmed] = useState(false);
+  const [unlockPin, setUnlockPin] = useState("");
+  const [confirmFreeze, setConfirmFreeze] = useState(false);
 
   useEffect(() => {
     walletApi
       .pinStatus()
       .then((res) => setPinSet(Boolean(res?.data?.pinSet)))
-      .catch(() => setPinSet(null));
+      .catch((err) => setError(err.message));
   }, []);
 
-  const handleFreezeWallet = () => {
-    setFreezeConfirmed(true);
-    showToast({
-      variant: "danger",
-      title: "Wallet Freeze Requested",
-      message: "Outgoing transfers are held. To reopen, verify your UPI PIN.",
-    });
+  const handleFreezeWallet = async () => {
+    setBusy(true);
+    setError("");
+    try {
+      const { data } = await walletApi.setFreeze(!wallet.ownerFrozen, unlockPin);
+      setWalletInfo(data);
+      setConfirmFreeze(false);
+      setUnlockPin("");
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
   };
 
   const handleSignoutSession = async () => {
@@ -65,7 +72,7 @@ export default function Security() {
 
     setBusy(true);
     try {
-      const res = await walletApi.setPin({
+      const res = await (pinSet ? walletApi.updatePin : walletApi.setPin)({
         currentPassword,
         upiPin: newPin,
         confirmUpiPin: newPin,
@@ -102,9 +109,9 @@ export default function Security() {
     <div className="security-page">
       {/* HEADER */}
       <header className="security-page-header">
-        <h1 className="security-page-title">Security</h1>
+        <h1 className="security-page-title">Security &amp; control</h1>
         <p className="security-page-subtitle">
-          Only real backend controls. No invented toggles.
+          Manage your wallet, PIN and current session.
         </p>
       </header>
 
@@ -118,9 +125,11 @@ export default function Security() {
           {/* FREEZE WALLET CARD */}
           <div className="sec-freeze-card">
             <div className="sec-freeze-header">
-              <div className="sec-freeze-icon">❄️</div>
+              <div className="sec-freeze-icon" aria-hidden="true">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M12 2 3 6v6c0 5 5 9 9 10 4-1 9-5 9-10V6zM12 7v6m0 2v2"/></svg>
+              </div>
               <div>
-                <strong className="sec-freeze-title">Freeze wallet</strong>
+                <h2 className="sec-freeze-title">Freeze wallet</h2>
                 <small className="sec-freeze-sub">
                   Blocks all outgoing transfers instantly
                 </small>
@@ -129,37 +138,30 @@ export default function Security() {
 
             <p className="sec-freeze-desc">
               Freezing stops debits but keeps your balance and history safe.
-              Incoming credits are held. Reopen anytime with UPI PIN confirmation.
+              Incoming transfers are blocked. Reopen anytime with UPI PIN confirmation.
             </p>
 
-            <div className="sec-freeze-warning">
-              <span className="warning-icon">⚠️</span>
-              <p>
-                Are you sure? This signs you out of other devices and requires PIN to reopen.
-              </p>
-            </div>
-
+            {wallet.ownerFrozen && <label>UPI PIN
+              <input type="password" inputMode="numeric" maxLength={6} value={unlockPin}
+                onChange={(event) => setUnlockPin(event.target.value)} />
+            </label>}
+            {confirmFreeze && !wallet.ownerFrozen && <p role="status" className="sec-freeze-prompt">
+              Freeze this wallet now? You’ll need your UPI PIN to unlock it.
+            </p>}
             <div className="sec-freeze-actions">
-              <button
-                type="button"
-                className="btn-sec-cancel"
-                onClick={() => setFreezeConfirmed(false)}
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                className="btn-sec-freeze"
-                onClick={handleFreezeWallet}
-              >
-                {freezeConfirmed ? "Wallet Frozen ❄️" : "Freeze now"}
-              </button>
+            {confirmFreeze && !wallet.ownerFrozen && <button type="button" className="btn-sec-cancel"
+              disabled={busy} onClick={() => setConfirmFreeze(false)}>Cancel</button>}
+            <button type="button" className="btn-sec-freeze"
+              onClick={() => wallet.ownerFrozen || confirmFreeze ? handleFreezeWallet() : setConfirmFreeze(true)}
+              disabled={busy || !wallet.walletId || (wallet.ownerFrozen && unlockPin.length !== 6)}>
+              {wallet.ownerFrozen ? "Release wallet freeze" : confirmFreeze ? "Confirm freeze" : "Freeze now"}
+            </button>
             </div>
           </div>
 
           {/* ACTIVE SESSIONS CARD (Real Session Display) */}
           <div className="sec-sessions-card">
-            <h2 className="sec-sessions-title">Active sessions (1)</h2>
+            <h2 className="sec-sessions-title">Current session</h2>
             <p className="sec-sessions-subtitle">Managed via HttpOnly refresh tokens.</p>
 
             <div className="sec-sessions-list">
@@ -189,7 +191,7 @@ export default function Security() {
         <div className="security-col-right">
           {/* UPI PIN CARD */}
           <div className="sec-pin-card">
-            <h2 className="sec-pin-title">UPI PIN</h2>
+            <h2 className="sec-pin-title">UPI vault PIN</h2>
             <p className="sec-pin-subtitle">
               {pinSet
                 ? "Your UPI PIN is active. Enter a new 6-digit PIN below to update."
@@ -199,12 +201,12 @@ export default function Security() {
             <div className="sec-pin-block">
               <label>Status</label>
               <span className={`status-chip ${pinSet ? "on" : "off"}`}>
-                {pinSet ? "✓ UPI PIN Set" : "⚠ Not Set"}
+                {pinSet === null ? "Unknown" : pinSet ? "✓ UPI PIN Set" : "⚠ Not Set"}
               </span>
             </div>
 
             <div className="sec-pin-block">
-              <label>New PIN (6 digits)</label>
+              <label htmlFor="new-wallet-pin">New PIN (6 digits)</label>
               <div className="sec-pin-boxes-row">
                 {[0, 1, 2, 3, 4, 5].map((idx) => (
                   <div
@@ -216,6 +218,7 @@ export default function Security() {
                 ))}
               </div>
               <input
+                id="new-wallet-pin"
                 type="password"
                 inputMode="numeric"
                 maxLength={6}
@@ -230,7 +233,7 @@ export default function Security() {
               type="button"
               className="btn-sec-update-pin"
               onClick={handleUpdatePin}
-              disabled={busy || newPin.length !== 6}
+              disabled={busy || pinSet === null || newPin.length !== 6}
             >
               {busy ? "Saving…" : "Update PIN"}
             </button>

@@ -54,6 +54,7 @@ export const walletApi = {
     }),
 
   // ---- ledger / statement ----
+  weekly: () => axiosInstance.get("/ledger/weekly"),
   ledger: (params = {}) => axiosInstance.get("/ledger", { params }),
   ledgerPdfUrl: ({ fromDate, toDate } = {}) => {
     const query = new URLSearchParams();
@@ -64,6 +65,8 @@ export const walletApi = {
   },
 
   // ---- wallet security (UPI PIN) ----
+  setFreeze: (frozen, upiPin) => axiosInstance.patch("/wallet/freeze", { frozen, upiPin }),
+  updatePin: (payload) => axiosInstance.put("/wallet-security/set-pin", payload),
   pinStatus: () => axiosInstance.get("/wallet-security/pin-status"),
   setPin: (payload) => axiosInstance.post("/wallet-security/set-pin", payload),
   verifyPin: (upiPin) =>

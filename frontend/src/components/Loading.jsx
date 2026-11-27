@@ -1,10 +1,8 @@
 export default function Loading({ message = "Loading…" }) {
   return (
-    <div className="d-flex flex-column align-items-center justify-content-center p-4">
-      <div className="spinner-border text-primary mb-3" role="status">
-        <span className="visually-hidden">Loading…</span>
-      </div>
-      <p className="text-muted mb-0">{message}</p>
+    <div className="wallet-loading" role="status">
+      <span className="spinner-border" aria-hidden="true" />
+      <p className="mb-0">{message}</p>
     </div>
   );
 }

@@ -2,7 +2,7 @@ export const money = (n) =>
   new Intl.NumberFormat("en-IN", {
     style: "currency",
     currency: "INR",
-  }).format(Number(n || 0));
+  }).format(n ?? 0);
 
 // Ledger entries from GET /api/ledger and /api/ledger/pdf are shaped as
 // { date, transaction, description, debit, credit, balance, currency } -
@@ -39,3 +39,16 @@ export const relativeTime = (value) => {
     year: "numeric",
   });
 };
+
+
+export function paise(value) {
+  const text = String(value);
+  if (!/^\d{1,13}(?:\.\d{1,2})?$/.test(text)) return null;
+  const [whole, fraction = ""] = text.split(".");
+  return BigInt(whole + fraction.padEnd(2, "0"));
+}
+
+export function decimalAmount(value) {
+  const digits = value.toString().padStart(3, "0");
+  return digits.slice(0, -2) + "." + digits.slice(-2);
+}

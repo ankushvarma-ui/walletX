@@ -1,9 +1,9 @@
 import { useEffect, useState, useRef, useMemo } from "react";
-import { useSearchParams } from "react-router-dom";
+import { NavLink, useSearchParams } from "react-router-dom";
 import { animate } from "animejs";
 
 import { walletApi } from "../../services/api";
-import { money, entryIsCredit } from "../../utils/format";
+import { money, paise, decimalAmount } from "../../utils/format";
 import Alert from "../../components/Alert";
 
 import "./Transactions.css";
@@ -11,27 +11,28 @@ import "./Transactions.css";
 const LIMIT = 10;
 
 export default function Transactions() {
-  const [searchParams] = useSearchParams();
-  const initialSearch = searchParams.get("search") || "";
+  const [searchParams, setSearchParams] = useSearchParams();
+  const searchTerm = searchParams.get("search") || "";
 
   const [entries, setEntries] = useState([]);
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [filterType, setFilterType] = useState("all");
-  const [searchTerm, setSearchTerm] = useState(initialSearch);
+  const filterType = ["credit", "debit"].includes(searchParams.get("type")) ? searchParams.get("type") : "all";
+
 
   // Selected transaction for master-detail view
   const [selectedTx, setSelectedTx] = useState(null);
 
   const listRef = useRef(null);
+  const mobileDetails = useRef(null);
 
   useEffect(() => {
     let active = true;
     setLoading(true);
 
     walletApi
-      .ledger({ page, limit: LIMIT })
+      .ledger({ page, limit: LIMIT, type: filterType === "all" ? undefined : filterType.toUpperCase() })
       .then((r) => {
         if (!active) return;
         const list = r.data?.entries || [];
@@ -54,17 +55,11 @@ export default function Transactions() {
     return () => {
       active = false;
     };
-  }, [page]);
+  }, [page, filterType]);
 
   // Client-side filtering on database ledger records
   const filteredEntries = useMemo(() => {
     let result = entries;
-
-    if (filterType === "credit") {
-      result = result.filter(entryIsCredit);
-    } else if (filterType === "debit") {
-      result = result.filter((e) => !entryIsCredit(e));
-    }
 
     if (searchTerm.trim()) {
       const q = searchTerm.toLowerCase();
@@ -77,7 +72,7 @@ export default function Transactions() {
     }
 
     return result;
-  }, [entries, filterType, searchTerm]);
+  }, [entries, searchTerm]);
 
   // Anime.js stagger
   useEffect(() => {
@@ -100,7 +95,7 @@ export default function Transactions() {
 
   const handleExportPdf = () => {
     const url = walletApi.ledgerPdfUrl();
-    window.open(url, "_blank");
+    window.open(url, "_blank", "noopener,noreferrer");
   };
 
   const isCurrentDebit =
@@ -111,6 +106,76 @@ export default function Transactions() {
       : selectedTx.credit
     : 0;
 
+  const detailsPanel = (
+    <div className="tx-details-card">
+      <span className="txd-eyebrow">TRANSACTION DETAILS</span>
+
+      {selectedTx ? (
+        <>
+          <strong className="txd-big-amount">
+            {isCurrentDebit ? `– ${money(currentAmt)}` : `+ ${money(currentAmt)}`}
+          </strong>
+
+          <div className="txd-status-badge">
+            <span className="dot" />
+            <span>Completed</span>
+          </div>
+
+          <hr className="txd-divider" />
+
+          <div className="txd-key-values">
+            <div className="txd-row">
+              <span>TXN ID</span>
+              <code>#{String(selectedTx.transaction || "").slice(0, 12)}</code>
+            </div>
+
+            <div className="txd-row">
+              <span>Description</span>
+              <strong>{selectedTx.description || "Ledger Entry"}</strong>
+            </div>
+
+            <div className="txd-row">
+              <span>Date</span>
+              <span>
+                {selectedTx.date
+                  ? new Date(selectedTx.date).toLocaleString("en-IN")
+                  : "Just now"}
+              </span>
+            </div>
+
+            <div className="txd-row">
+              <span>Balance After</span>
+              <strong>{money(selectedTx.balance)}</strong>
+            </div>
+
+            <div className="txd-row">
+              <span>Currency</span>
+              <code>{selectedTx.currency || "INR"}</code>
+            </div>
+          </div>
+
+          <div className="txd-actions">
+            <button
+              type="button"
+              className="btn-txd-receipt"
+              onClick={handleExportPdf}
+            >
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                <polyline points="14 2 14 8 20 8" />
+              </svg>
+              Download PDF statement
+            </button>
+          </div>
+        </>
+      ) : (
+        <div className="py-4 text-center text-muted">
+          <p className="mb-0">Select any transaction to inspect its audit details.</p>
+        </div>
+      )}
+    </div>
+  );
+
   return (
     <div className="transactions-page">
       {/* HEADER */}
@@ -118,7 +183,7 @@ export default function Transactions() {
         <div>
           <h1 className="tx-page-title">Transactions</h1>
           <p className="tx-page-subtitle">
-            {filteredEntries.length} database record{filteredEntries.length === 1 ? "" : "s"} • Verified ledger entries
+            {filteredEntries.length} entr{filteredEntries.length === 1 ? "y" : "ies"} on this page
           </p>
         </div>
 
@@ -137,6 +202,11 @@ export default function Transactions() {
         </button>
       </header>
 
+      <section className="tx-overview" aria-label="Transaction page totals">
+        <div><span>Outflow on this page</span><strong>{loading ? "—" : money(decimalAmount(entries.reduce((total, entry) => total + (paise(entry.debit) ?? 0n), 0n)))}</strong></div>
+        <div><span>Inflow on this page</span><strong>{loading ? "—" : money(decimalAmount(entries.reduce((total, entry) => total + (paise(entry.credit) ?? 0n), 0n)))}</strong></div>
+      </section>
+
       {/* FILTER BAR */}
       <div className="tx-filter-bar">
         <div className="tx-search-input-wrap">
@@ -146,28 +216,26 @@ export default function Transactions() {
             className="tx-filter-input"
             placeholder="Search by description, date, or TXN ID..."
             value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
+            onChange={(e) => { setPage(1); setSearchParams(previous => { const next = new URLSearchParams(previous); if (e.target.value) next.set("search", e.target.value); else next.delete("search"); return next; }, { replace: true }); }}
           />
         </div>
 
         <div className="tx-filter-actions">
-          <select
-            className="tx-filter-select"
-            value={filterType}
-            onChange={(e) => setFilterType(e.target.value)}
-          >
-            <option value="all">All types</option>
-            <option value="debit">Debits only</option>
-            <option value="credit">Credits only</option>
-          </select>
-
-          <button
-            type="button"
-            className="btn-filter-date"
-            onClick={handleExportPdf}
-          >
-            Download PDF
-          </button>
+          {["all", "credit", "debit"].map((type) => (
+            <button type="button" key={type} className="wallet-filter" aria-pressed={filterType === type}
+              onClick={() => {
+                setPage(1);
+                setSearchParams(previous => {
+                  const next = new URLSearchParams(previous);
+                  if (type === "all") next.delete("type");
+                  else next.set("type", type);
+                  return next;
+                });
+              }}>
+              {{ all: "All", credit: "Credits", debit: "Debits" }[type]}
+            </button>
+          ))}
+          <NavLink className="btn-filter-date" to="/statement">Date range</NavLink>
         </div>
       </div>
 
@@ -189,10 +257,10 @@ export default function Transactions() {
                 const isSelected = selectedTx?.transaction === tx.transaction;
 
                 return (
-                  <div
+                  <button type="button"
                     key={tx.transaction || idx}
                     className={`tx-item-card ${isSelected ? "selected" : ""}`}
-                    onClick={() => setSelectedTx(tx)}
+                    onClick={() => { setSelectedTx(tx); if (window.matchMedia("(max-width: 960px)").matches) mobileDetails.current?.showModal(); }}
                   >
                     <div className={`tx-dir-circle ${isDebit ? "debit" : "credit"}`}>
                       {isDebit ? "↗" : "↙"}
@@ -223,13 +291,13 @@ export default function Transactions() {
                         <span>Completed</span>
                       </div>
                     </div>
-                  </div>
+                  </button>
                 );
               })
             ) : (
               /* Honest empty state strictly reflecting real database status */
               <div className="p-5 text-center text-muted">
-                <p className="mb-1 fw-semibold text-secondary">No transactions found in database.</p>
+                <p className="mb-1 fw-semibold text-secondary">No matching transactions.</p>
                 <small>Send or receive money to populate your ledger records.</small>
               </div>
             )}
@@ -266,74 +334,12 @@ export default function Transactions() {
 
         {/* RIGHT COLUMN: TRANSACTION DETAILS */}
         <div className="tx-details-column">
-          <div className="tx-details-card">
-            <span className="txd-eyebrow">TRANSACTION DETAILS</span>
-
-            {selectedTx ? (
-              <>
-                <strong className="txd-big-amount">
-                  {isCurrentDebit ? `– ${money(currentAmt)}` : `+ ${money(currentAmt)}`}
-                </strong>
-
-                <div className="txd-status-badge">
-                  <span className="dot" />
-                  <span>Completed</span>
-                </div>
-
-                <hr className="txd-divider" />
-
-                <div className="txd-key-values">
-                  <div className="txd-row">
-                    <span>TXN ID</span>
-                    <code>#{String(selectedTx.transaction || "").slice(0, 12)}</code>
-                  </div>
-
-                  <div className="txd-row">
-                    <span>Description</span>
-                    <strong>{selectedTx.description || "Ledger Entry"}</strong>
-                  </div>
-
-                  <div className="txd-row">
-                    <span>Date</span>
-                    <span>
-                      {selectedTx.date
-                        ? new Date(selectedTx.date).toLocaleString("en-IN")
-                        : "Just now"}
-                    </span>
-                  </div>
-
-                  <div className="txd-row">
-                    <span>Balance After</span>
-                    <strong>{money(selectedTx.balance)}</strong>
-                  </div>
-
-                  <div className="txd-row">
-                    <span>Currency</span>
-                    <code>{selectedTx.currency || "INR"}</code>
-                  </div>
-                </div>
-
-                <div className="txd-actions">
-                  <button
-                    type="button"
-                    className="btn-txd-receipt"
-                    onClick={handleExportPdf}
-                  >
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-                      <polyline points="14 2 14 8 20 8" />
-                    </svg>
-                    Download PDF statement
-                  </button>
-                </div>
-              </>
-            ) : (
-              <div className="py-4 text-center text-muted">
-                <p className="mb-0">Select any transaction to inspect its audit details.</p>
-              </div>
-            )}
-          </div>
+          {detailsPanel}
         </div>
+        <dialog className="tx-mobile-details" aria-label="Transaction details" ref={mobileDetails}>
+          <button type="button" className="tx-close-details" aria-label="Close details" onClick={() => mobileDetails.current.close()}>×</button>
+          {detailsPanel}
+        </dialog>
       </div>
     </div>
   );

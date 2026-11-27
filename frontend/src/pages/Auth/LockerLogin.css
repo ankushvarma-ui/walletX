@@ -1,0 +1,71 @@
+.locker-login {
+  min-height: 100svh; display: flex; flex-direction: column; color: #edf2fa;
+  background-color: #080d19;
+  background-image: linear-gradient(#27324817 1px, transparent 1px), linear-gradient(90deg, #27324817 1px, transparent 1px);
+  background-size: 64px 64px;
+}
+.locker-login a { color: #85b5ff; text-decoration: none; }
+.locker-login a:hover { color: white; }
+.locker-nav, .locker-footer { background: #090e1af0; border-bottom: 1px solid #202838; }
+.locker-nav-inner, .locker-footer { display: flex; align-items: center; justify-content: space-between; padding: 0 max(24px, calc((100vw - 1240px) / 2)); }
+.locker-nav-inner { min-height: 64px; font-size: .82rem; }
+.locker-brand { display: flex; align-items: center; gap: .65rem; }
+.locker-brand i, .locker-form-heading i { display: inline-grid; place-items: center; border-radius: .75rem; }
+.locker-brand i { width: 36px; height: 36px; color: white; background: linear-gradient(140deg,#589eff,#2457d8); box-shadow: 0 4px 18px #2457d84d; }
+.locker-brand strong { color: white; font-size: 1.26rem; letter-spacing: -.045em; }
+.locker-brand b, .locker-wide-title b { color: #4587ff; }
+.locker-brand small { padding: .22rem .52rem; color: #88b5ff; background: #142445; border-radius: 2rem; font-size: .6rem; letter-spacing: .07em; text-transform: uppercase; }
+.locker-main { width: min(100%, 1190px); padding: 2rem; margin: auto; display: grid; grid-template-columns: minmax(0,7fr) minmax(0,5fr); align-items: center; gap: clamp(2rem,4vw,4rem); }
+.locker-stage { position: relative; margin: auto; max-width: 480px; aspect-ratio: 1; }
+.locker-scene { width: 100%; height: 100%; background: radial-gradient(ellipse,#17203266,transparent 72%); }
+.locker-scene canvas { display: block; width: 100%; height: 100%; touch-action: pan-y; cursor: grab; }
+.locker-scene canvas:active { cursor: grabbing; }
+.locker-scene:empty { background: radial-gradient(circle,#ba8325 0 13%,#111825 13.5% 28%,#dda83e 29% 34%,#191f2d 35% 38%,transparent 39%); }
+.locker-tag { position: absolute; display: inline-flex; gap: .55rem; align-items: center; background: #101726eb; border: 1px solid #293244; border-radius: .65rem; padding: .55rem .8rem; font-size: .73rem; box-shadow: 0 8px 20px #0003; pointer-events: none; }
+.locker-first { top: 1%; left: 4%; }
+.locker-first i { width: .45rem; height: .45rem; border-radius: 50%; background: #39d9a4; }
+.locker-last { bottom: 4%; right: 2%; }
+.locker-last svg { color: #f3bc54; }
+.locker-caption { width: min(100%,415px); margin: .5rem auto 0; }
+.locker-caption h2 { font-size: .84rem; letter-spacing: .08em; text-transform: uppercase; }
+.locker-caption p, .locker-form-heading p, .locker-register { color: #a4b0c3; font-size: .8rem; margin: 0; }
+.locker-sheet { width: min(100%,448px); margin-inline: auto; padding: clamp(1.5rem,3vw,2rem); background: linear-gradient(145deg,#101726ee,#0b111eee); border: 1px solid #252e40; border-radius: 1rem; box-shadow: 0 24px 60px #0005; }
+.locker-form-heading, .locker-register { text-align: center; }
+.locker-form-heading { margin-bottom: 1.5rem; }
+.locker-form-heading i { width: 48px; height: 48px; background: #142541; color: #70a4ff; border: 1px solid #203b67; margin-bottom: .8rem; }
+.locker-form-heading h1 { font-size: 1.6rem; font-weight: 720; letter-spacing: -.045em; }
+.locker-small-title, .locker-grip { display: none; }
+.locker-sheet label { font-size: .8rem; font-weight: 550; }
+.locker-field { display: flex; align-items: center; gap: .65rem; padding: 0 .8rem; background: #0e1627; color: #8391a7; border: 1px solid #334055; border-radius: .7rem; margin: .3rem 0 .95rem; }
+.locker-field:focus-within { border-color: #6496ff; box-shadow: 0 0 0 2px #437fff30; }
+.locker-field input { color: #f3f6ff; background: transparent; border: 0; outline: 0; min-width: 0; flex: 1; height: 44px; font-size: .9rem; }
+.locker-field button { background: none; border: 0; color: #a7bbdf; font-size: .76rem; min-height: 42px; }
+.locker-remember { display: flex; align-items: center; gap: .55rem; color: #aebace; cursor: pointer; }
+.locker-remember input { accent-color: #326af5; }
+.locker-submit { margin-top: 1.1rem; min-height: 46px; width: 100%; display: flex; justify-content: center; align-items: center; gap: .55rem; border: 0; border-radius: .7rem; background: #2863ed; color: white; font-weight: 650; box-shadow: 0 6px 18px #2155dc44; }
+.locker-submit:hover { background: #3575ff; }
+.locker-submit:disabled { opacity: .65; }
+.locker-divider { display: flex; align-items: center; gap: .7rem; text-transform: uppercase; letter-spacing: .08em; font-size: .6rem; color: #91a1bb; margin: 1.25rem 0; }
+.locker-divider::before, .locker-divider::after { content: ""; flex: 1; border-top: 1px solid #252d3b; }
+.locker-footer { min-height: 44px; font-size: .72rem; color: #98a6b8; border-top: 1px solid #202838; border-bottom: 0; }
+@media (max-width:760px) {
+  .locker-login { background: #080c15; }
+  .locker-nav { border: 0; }
+  .locker-nav-inner { padding: .75rem 1.25rem; min-height: 52px; }
+  .locker-brand small, .locker-caption, .locker-first, .locker-wide-title, .locker-form-heading i, .locker-footer { display: none; }
+  .locker-main { flex: 1; display: flex; flex-direction: column; width: 100%; padding: 0; gap: 0; }
+  .locker-hero, .locker-sheet { width: 100%; }
+  .locker-stage { height: clamp(185px,32svh,270px); aspect-ratio: auto; max-width: none; }
+  .locker-last { right: auto; left: 50%; bottom: .35rem; transform: translateX(-50%); border-radius: 2rem; padding: .25rem .7rem; }
+  .locker-sheet { flex: 1; max-width: none; border-radius: 1.5rem 1.5rem 0 0; padding: 1rem max(1.4rem, calc((100% - 440px)/2)) 2rem; background: linear-gradient(#101725,#0b101b); }
+  .locker-grip { display: block; margin: 0 auto 1.2rem; width: 40px; height: 4px; border-radius: 4px; background: #354055; }
+  .locker-small-title { display: inline; }
+  .locker-field { background: #090e18; }
+  .locker-field input { font-size: 1rem; }
+  .locker-submit { min-height: 50px; background: linear-gradient(100deg,#2863ee,#5144d9,#3779ef); }
+  .locker-remember { flex-direction: row-reverse; justify-content: space-between; }
+  .locker-remember input { appearance: none; width: 2.35rem; height: 1.3rem; border-radius: 1rem; background: #334155; cursor: pointer; }
+  .locker-remember input::after { content: ""; display: block; border-radius: 50%; width: 1rem; height: 1rem; margin: .15rem; background: white; }
+  .locker-remember input:checked { background: #2863ed; }
+  .locker-remember input:checked::after { transform: translateX(1rem); }
+}

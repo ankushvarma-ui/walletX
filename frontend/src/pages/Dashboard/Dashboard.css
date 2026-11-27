@@ -17,14 +17,14 @@
 .dashboard-greeting-title {
   font-size: 1.85rem;
   font-weight: 800;
-  color: #0f172a;
+  color: var(--wx-text);
   letter-spacing: -0.03em;
   margin: 0 0 0.25rem;
 }
 
 .dashboard-greeting-subtext {
   font-size: 0.88rem;
-  color: #64748b;
+  color: var(--wx-muted);
   margin: 0;
 }
 
@@ -37,9 +37,9 @@
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
-  color: #0f172a;
+  background: var(--wx-panel);
+  border: 1px solid var(--wx-line);
+  color: var(--wx-text);
   padding: 0.55rem 1rem;
   border-radius: 8px;
   font-size: 0.85rem;
@@ -99,13 +99,13 @@
   font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.06em;
-  color: #94a3b8;
+  color: var(--wx-muted);
 }
 
 .dbc-eye-btn {
   background: none;
   border: none;
-  color: #94a3b8;
+  color: var(--wx-muted);
   font-size: 0.75rem;
   cursor: pointer;
   padding: 0;
@@ -125,7 +125,7 @@
 
 .dbc-micro-subtext {
   font-size: 0.8rem;
-  color: #94a3b8;
+  color: var(--wx-muted);
   margin: 0.6rem 0 1.75rem;
 }
 
@@ -157,8 +157,8 @@
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  background: #ffffff;
-  color: #0f172a;
+  background: var(--wx-panel);
+  color: var(--wx-text);
   padding: 0.7rem 1.75rem;
   border-radius: 8px;
   font-size: 0.92rem;
@@ -190,8 +190,8 @@
 
 /* ================= RECENT TRANSACTIONS ================= */
 .dashboard-transactions-card {
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
+  background: var(--wx-panel);
+  border: 1px solid var(--wx-line);
   border-radius: 16px;
   padding: 1.75rem;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
@@ -207,14 +207,14 @@
 .dtc-header h2 {
   font-size: 1.15rem;
   font-weight: 700;
-  color: #0f172a;
+  color: var(--wx-text);
   margin: 0;
 }
 
 .dtc-viewall-link {
   font-size: 0.85rem;
   font-weight: 600;
-  color: #2563eb;
+  color: var(--wx-link);
   text-decoration: none;
 }
 
@@ -228,7 +228,7 @@
   align-items: center;
   gap: 1rem;
   padding: 0.9rem 0;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--wx-line);
 }
 
 .dtc-item:last-child {
@@ -248,13 +248,13 @@
 }
 
 .dtc-dir-icon.debit {
-  background: #fee2e2;
-  color: #dc2626;
+  background: var(--wx-loss-bg);
+  color: var(--wx-negative);
 }
 
 .dtc-dir-icon.credit {
-  background: #dcfce7;
-  color: #16a34a;
+  background: var(--wx-gain-bg);
+  color: var(--wx-positive);
 }
 
 .dtc-info {
@@ -264,12 +264,12 @@
 .dtc-info strong {
   display: block;
   font-size: 0.92rem;
-  color: #0f172a;
+  color: var(--wx-text);
 }
 
 .dtc-info small {
   font-size: 0.78rem;
-  color: #64748b;
+  color: var(--wx-muted);
 }
 
 .dtc-amt {
@@ -278,8 +278,8 @@
   font-weight: 800;
 }
 
-.dtc-amt.debit { color: #0f172a; }
-.dtc-amt.credit { color: #16a34a; }
+.dtc-amt.debit { color: var(--wx-text); }
+.dtc-amt.credit { color: var(--wx-positive); }
 
 .dtc-status-line {
   display: flex;
@@ -299,13 +299,13 @@
 
 .dtc-status-line small {
   font-size: 0.75rem;
-  color: #64748b;
+  color: var(--wx-muted);
 }
 
 /* ================= RIGHT COLUMN CARDS ================= */
 .dashboard-side-card {
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
+  background: var(--wx-panel);
+  border: 1px solid var(--wx-line);
   border-radius: 16px;
   padding: 1.5rem;
   margin-bottom: 1.25rem;
@@ -315,7 +315,7 @@
 .side-card-title {
   font-size: 1rem;
   font-weight: 700;
-  color: #0f172a;
+  color: var(--wx-text);
   margin: 0 0 1.25rem;
   display: flex;
   align-items: center;
@@ -323,7 +323,7 @@
 }
 
 .side-title-icon {
-  color: #2563eb;
+  color: var(--wx-link);
 }
 
 /* Quick Actions 4-column */
@@ -355,21 +355,21 @@
   transform: translateY(-2px);
 }
 
-.qa-icon-circle.blue { background: #eff6ff; color: #2563eb; }
+.qa-icon-circle.blue { background: var(--wx-tint); color: var(--wx-link); }
 .qa-icon-circle.cyan { background: #ecfeff; color: #0891b2; }
-.qa-icon-circle.indigo { background: #eef2ff; color: #4f46e5; }
-.qa-icon-circle.rose { background: #fff1f2; color: #e11d48; }
+.qa-icon-circle.indigo { background: var(--wx-tint); color: var(--wx-link); }
+.qa-icon-circle.rose { background: var(--wx-loss-bg); color: var(--wx-negative); }
 
 .qa-item span {
   font-size: 0.78rem;
   font-weight: 600;
-  color: #0f172a;
+  color: var(--wx-text);
 }
 
 /* Health alert */
 .dashboard-health-card {
-  background: #ecfdf5;
-  border: 1px solid #a7f3d0;
+  background: var(--wx-gain-bg);
+  border: 1px solid var(--wx-line);
   border-radius: 12px;
   padding: 1rem 1.25rem;
   margin-bottom: 1.25rem;
@@ -384,12 +384,12 @@
 
 .dashboard-health-card strong {
   font-size: 0.85rem;
-  color: #065f46;
+  color: var(--wx-positive);
 }
 
 .dashboard-health-card span {
   font-size: 0.82rem;
-  color: #047857;
+  color: var(--wx-positive);
 }
 
 /* Weekly chart bars */
@@ -399,7 +399,7 @@
   justify-content: space-between;
   height: 80px;
   padding: 0 0.5rem 0.5rem;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--wx-line);
 }
 
 .chart-bar-col {
@@ -411,7 +411,7 @@
 
 .c-bar {
   width: 100%;
-  background: #e2e8f0;
+  background: var(--wx-raised);
   border-radius: 4px;
 }
 
@@ -427,13 +427,13 @@
   font-weight: 700;
 }
 
-.total-in { color: #64748b; }
-.total-out { color: #0f172a; }
+.total-in { color: var(--wx-muted); }
+.total-out { color: var(--wx-text); }
 
 /* Notifications preview card */
 .notif-badge-pill {
-  background: #fee2e2;
-  color: #dc2626;
+  background: var(--wx-loss-bg);
+  color: var(--wx-negative);
   font-size: 0.72rem;
   font-weight: 700;
   padding: 0.15rem 0.55rem;
@@ -465,7 +465,7 @@
 
 .side-notif-row p {
   font-size: 0.82rem;
-  color: #334155;
+  color: var(--wx-text);
   margin: 0;
   line-height: 1.4;
 }
@@ -491,4 +491,121 @@
   .dbc-action-buttons {
     justify-content: center;
   }
+}
+
+.dashboard-balance-card { position:relative; overflow:hidden; min-height:295px; background:radial-gradient(ellipse at 85% 40%, #273a60, transparent 56%), linear-gradient(130deg,#1a2849,#151b2b 65%,#2c282b); border:1px solid #354466; }
+.dbc-content-side { position:relative; z-index:1; min-width:0; }
+.dbc-coin-side { width:clamp(110px,15vw,245px); flex:none; margin:0; }
+.wallet-vault { width:100%; aspect-ratio:1; position:relative; }
+.wallet-vault :is(img,canvas) { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; }
+.wallet-vault img { mix-blend-mode:screen; }
+.wallet-vault.has-canvas img { visibility:hidden; }
+.dbc-amount-display strong { font-size:clamp(2rem,3.4vw,3.5rem); }
+.dashboard-main-grid > * { min-width:0; }
+.c-bar { background:linear-gradient(0deg,#254887,#719dff); }
+.total-in { color:var(--wx-positive); }
+.total-out { color:var(--wx-negative); }
+@media (max-width:768px) {
+  .dashboard-balance-card { flex-direction:column-reverse; text-align:left; align-items:stretch; gap:0; padding:1.25rem; }
+  .dbc-coin-side { width:100%; height:145px; }
+  .wallet-vault { height:100%; width:100%; }
+  .dbc-action-buttons { justify-content:flex-start; flex-wrap:wrap; }
+  .dashboard-header-actions { flex-wrap:wrap; }
+}
+
+.dbc-action-buttons { gap:.5rem; flex-wrap:wrap; }
+.btn-dbc-send,.btn-dbc-receive { padding:.7rem 1rem; white-space:nowrap; }
+.btn-dash-topup { background:#2563eb; }
+@media (max-width:768px) {
+  .dashboard-col-left,.dashboard-col-right { display:contents; }
+  .dashboard-balance-card { order:-3; margin:0; }
+  .dashboard-col-right > :first-child { order:-2; }
+  .dashboard-transactions-card { order:-1; }
+}
+
+.dtc-filters { display:flex; gap:.45rem; flex-wrap:wrap; margin:.7rem 0; }
+@media(max-width:768px) {
+  .dashboard-balance-card { order:-5; }
+  .dashboard-col-right > :first-child { order:-4; }
+  .dashboard-health-card { order:-3; }
+  .dashboard-week { order:-2; }
+  .dashboard-transactions-card { order:-1; }
+  .dbc-coin-side { height:clamp(150px,49vw,250px); }
+}
+
+.qa-item { padding: .8rem .3rem; background: var(--wx-raised); border-radius: .8rem; }
+.qa-icon-circle.cyan { background: var(--wx-gain-bg); color: var(--wx-positive); }
+.chart-bar-col { position: relative; gap: 2px; }
+.chart-bar-col small { position: absolute; top: 100%; width: 100%; text-align: center; color: var(--wx-muted); }
+.c-bar.inflow { background: #26b981; }
+.c-bar.outflow { background: #447cf5; }
+.chart-footer-totals { margin-top: 1.6rem; }
+.total-out { color: var(--wx-link); }
+@media (min-width: 1025px) {
+  .quick-actions-4col { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .dashboard-col-left, .dashboard-col-right { display: contents; }
+  .dashboard-main-grid { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); }
+  .dashboard-balance-card { grid-area: 1 / 1 / 3 / 2; align-self: stretch; margin: 0; }
+  .dashboard-col-right > :first-child { grid-area: 1 / 2; }
+  .dashboard-health-card { grid-area: 2 / 2; }
+  .dashboard-transactions-card { grid-area: 3 / 1 / 5 / 2; }
+  .dashboard-week { grid-area: 3 / 2; }
+  .dashboard-col-right > :last-child { grid-area: 4 / 2; }
+  .dashboard-side-card, .dashboard-health-card { margin: 0; }
+}
+@media (max-width: 768px) {
+  .dashboard-header-row { display: none; }
+  .dbc-coin-side { background: radial-gradient(ellipse, #1c3153, #0b1221 72%); border-radius: .85rem; margin-bottom: 1rem; }
+  .qa-icon-circle { width: 2.4rem; height: 2.4rem; }
+  .quick-actions-4col { gap: .4rem; }
+  .dashboard-main-grid { gap: 1rem; }
+  .dashboard-side-card, .dashboard-health-card { margin: 0; padding: 1rem; }
+}
+
+/* Desktop balance panel from the locker dashboard. Mobile uses the animated vault. */
+.vault-medallion { display: none; }
+@media (min-width: 769px) {
+  .dashboard-balance-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1.3fr) minmax(8rem, 1fr);
+    grid-template-rows: auto 1fr auto;
+    align-items: center;
+    gap: 1.15rem;
+    padding: clamp(1.35rem, 2.4vw, 2.5rem);
+    background: radial-gradient(ellipse at 95% 0, #26314680, transparent 65%), #151b28;
+    border-color: #2d3546;
+  }
+  .dbc-content-side { display: contents; }
+  .dbc-header-row { grid-column: 1 / -1; margin: 0; justify-content: space-between; }
+  .dbc-amount-display { grid-area: 2 / 1; align-self: center; margin-bottom: 2rem; }
+  .dbc-amount-display strong { font-size: clamp(2rem, 3.4vw, 3.75rem); overflow-wrap: anywhere; }
+  .dbc-micro-subtext { grid-area: 2 / 1; margin: 3.3rem 0 0; font-size: .78rem; }
+  .dbc-action-buttons { grid-area: 3 / 1 / 4 / -1; }
+  .dbc-coin-side {
+    grid-area: 2 / 2; width: auto; height: 100%; min-height: 10rem;
+    display: grid; place-items: center; overflow: hidden; border-radius: .85rem;
+    background: radial-gradient(ellipse at center, #41352b 0, #1c2331 58%, #151b26 100%);
+  }
+  .dbc-coin-side .wallet-vault { display: none; }
+  .vault-medallion { display: grid; place-items: center; position: relative; isolation: isolate; width: 100%; min-height: 10rem; }
+  .vault-medallion::before, .vault-medallion::after {
+    content: ""; position: absolute; z-index: -1; width: 8.2rem; aspect-ratio: 1;
+    border: 1px solid #d3ad6b38; border-radius: 50%; box-shadow: 0 0 0 .8rem #a69c8520;
+  }
+  .vault-medallion::after { width: 10.7rem; border-style: dashed; box-shadow: none; opacity: .45; }
+  .vault-token {
+    display: grid; place-content: center; justify-items: center; width: 6.1rem; aspect-ratio: 1;
+    border: .32rem solid transparent; border-radius: 50%;
+    background: radial-gradient(circle at 30% 25%, #373128, #101319 64%) padding-box,
+                linear-gradient(130deg, #fff1ab, #b47725 35%, #ffcf73 65%, #6a421d) border-box;
+    box-shadow: inset 0 0 0 3px #775735, 0 .35rem .7rem #080c16, 0 0 2rem #eaae4530;
+    color: #ffd58a;
+  }
+  .vault-token b { font: 750 2.7rem/1 "Segoe UI", sans-serif; }
+  .vault-token span { font-size: .52rem; text-transform: uppercase; letter-spacing: .16em; margin-top: .2rem; }
+}
+@media (max-width: 768px) {
+  .dashboard-balance-card { background: linear-gradient(155deg, #101727, #202838); border-color: #303a50; }
+  .dbc-coin-side { height: clamp(150px, 42vw, 220px); }
+  .dbc-amount-display strong { font-size: clamp(2.4rem, 10vw, 3.3rem); }
 }

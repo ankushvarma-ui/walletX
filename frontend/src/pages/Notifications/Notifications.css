@@ -16,21 +16,21 @@
 .notif-page-title {
   font-size: 1.85rem;
   font-weight: 800;
-  color: #0f172a;
+  color: var(--wx-text);
   letter-spacing: -0.03em;
   margin: 0 0 0.25rem;
 }
 
 .notif-page-subtitle {
   font-size: 0.9rem;
-  color: #64748b;
+  color: var(--wx-muted);
   margin: 0;
 }
 
 .btn-mark-all-read {
   background: none;
   border: none;
-  color: #2563eb;
+  color: var(--wx-link);
   font-size: 0.92rem;
   font-weight: 600;
   cursor: pointer;
@@ -60,8 +60,8 @@
 }
 
 .notif-card-item {
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
+  background: var(--wx-panel);
+  border: 1px solid var(--wx-line);
   border-radius: 14px;
   padding: 1.25rem 1.5rem;
   display: flex;
@@ -73,17 +73,17 @@
 }
 
 .notif-card-item:hover {
-  border-color: #cbd5e1;
+  border-color: var(--wx-line);
 }
 
 .notif-card-item.unread {
   border-color: #3b82f6;
-  background: #ffffff;
+  background: var(--wx-panel);
   box-shadow: 0 2px 8px rgba(59, 130, 246, 0.08);
 }
 
 .notif-card-item.selected {
-  background: #f8fafd;
+  background: var(--wx-raised);
   border-color: #2563eb;
 }
 
@@ -103,23 +103,23 @@
 }
 
 .notif-type-icon.receive {
-  background: #ecfdf5;
-  color: #10b981;
+  background: var(--wx-gain-bg);
+  color: var(--wx-positive);
 }
 
 .notif-type-icon.failed {
-  background: #fef2f2;
-  color: #ef4444;
+  background: var(--wx-loss-bg);
+  color: var(--wx-negative);
 }
 
 .notif-type-icon.device {
-  background: #eff6ff;
-  color: #2563eb;
+  background: var(--wx-tint);
+  color: var(--wx-link);
 }
 
 .notif-type-icon.freeze {
-  background: #f1f5f9;
-  color: #64748b;
+  background: var(--wx-raised);
+  color: var(--wx-muted);
 }
 
 .notif-body-col {
@@ -135,7 +135,7 @@
 
 .notif-title-text {
   font-size: 0.95rem;
-  color: #0f172a;
+  color: var(--wx-text);
 }
 
 .notif-unread-dot {
@@ -148,18 +148,18 @@
 
 .notif-subtitle-text {
   font-size: 0.78rem;
-  color: #64748b;
+  color: var(--wx-muted);
 }
 
 .notif-chevron-col {
   font-size: 1.3rem;
-  color: #94a3b8;
+  color: var(--wx-muted);
 }
 
 /* Caught up empty box */
 .notif-caught-up-box {
-  background: #ffffff;
-  border: 1px dashed #cbd5e1;
+  background: var(--wx-panel);
+  border: 1px dashed var(--wx-line);
   border-radius: 16px;
   padding: 3rem 2rem;
   text-align: center;
@@ -175,20 +175,20 @@
 .notif-caught-up-box strong {
   display: block;
   font-size: 1rem;
-  color: #0f172a;
+  color: var(--wx-text);
   margin-bottom: 0.25rem;
 }
 
 .notif-caught-up-box p {
   font-size: 0.82rem;
-  color: #64748b;
+  color: var(--wx-muted);
   margin: 0;
 }
 
 /* RIGHT COLUMN: DETAILS */
 .notif-details-card {
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
+  background: var(--wx-panel);
+  border: 1px solid var(--wx-line);
   border-radius: 16px;
   padding: 2rem;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
@@ -197,19 +197,19 @@
 .ndc-title {
   font-size: 1.15rem;
   font-weight: 700;
-  color: #0f172a;
+  color: var(--wx-text);
   margin: 0 0 0.25rem;
 }
 
 .ndc-subtitle {
   font-size: 0.85rem;
-  color: #64748b;
+  color: var(--wx-muted);
   margin: 0 0 1.5rem;
 }
 
 .ndc-content-box {
-  background: #f8fafc;
-  border: 1px solid #f1f5f9;
+  background: var(--wx-raised);
+  border: 1px solid var(--wx-line);
   border-radius: 12px;
   padding: 1.5rem;
   margin-bottom: 1.75rem;
@@ -219,20 +219,20 @@
   display: block;
   font-size: 1.45rem;
   font-weight: 800;
-  color: #0f172a;
+  color: var(--wx-text);
   margin-bottom: 0.35rem;
 }
 
 .ndc-date-meta {
   display: block;
   font-size: 0.8rem;
-  color: #64748b;
+  color: var(--wx-muted);
   margin-bottom: 1.25rem;
 }
 
 .ndc-body-text {
   font-size: 0.88rem;
-  color: #334155;
+  color: var(--wx-text);
   line-height: 1.6;
   margin: 0;
 }

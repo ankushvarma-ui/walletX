@@ -1,5 +1,5 @@
 import { useState, lazy, Suspense } from "react";
-import { BrowserRouter, Route, Routes, Navigate } from "react-router-dom";
+import { BrowserRouter, Route, Routes, Navigate, useLocation } from "react-router-dom";
 
 import { AuthProvider } from "./context/AuthContext";
 import { NotificationProvider } from "./context/NotificationContext";
@@ -71,12 +71,14 @@ function Routed() {
   );
 }
 
-export default function App() {
+function AppContent() {
+  const { pathname } = useLocation();
   const [ready, setReady] = useState(false);
+  const hasSession = localStorage.getItem("walletx_has_session") === "true" || sessionStorage.getItem("walletx_session") === "true";
+  if (!hasSession || ready || ["/", "/login", "/register"].includes(pathname)) return <Routed />;
+  return <Startup ready={() => setReady(true)} />;
+}
 
-  return (
-    <BrowserRouter>
-      {ready ? <Routed /> : <Startup ready={() => setReady(true)} />}
-    </BrowserRouter>
-  );
+export default function App() {
+  return <BrowserRouter><AppContent /></BrowserRouter>;
 }

@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { NavLink, useNavigate } from "react-router-dom";
+import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { animate } from "animejs";
 
 import { useAuth } from "../../context/AuthContext";
@@ -7,16 +7,20 @@ import { walletApi } from "../../services/api";
 import Coin3D from "../../components/Coin3D";
 import Alert from "../../components/Alert";
 
+import LockerLogin from "./LockerLogin";
 import "./AuthPage.css";
 
 export default function AuthPage({ register: isRegister }) {
   const navigate = useNavigate();
+  const requestedPath = useLocation().state?.returnTo;
+  const returnTo = /^\/(dashboard|send|receive|transactions|statement|profile|security|notifications)(\?|$)/.test(requestedPath) ? requestedPath : "/dashboard";
   const { login, register, user, loading } = useAuth();
   const formRef = useRef(null);
 
+  const [rememberIdentity, setRememberIdentity] = useState(() => Boolean(localStorage.getItem("walletx.loginIdentity")));
   const [form, setForm] = useState({
     name: "",
-    emailOrPhone: "",
+    emailOrPhone: isRegister ? "" : localStorage.getItem("walletx.loginIdentity") || "",
     email: "",
     phoneNumber: "",
     password: "",
@@ -31,9 +35,9 @@ export default function AuthPage({ register: isRegister }) {
   // Redirect if already logged in
   useEffect(() => {
     if (!loading && user) {
-      navigate("/dashboard", { replace: true });
+      navigate(returnTo, { replace: true });
     }
-  }, [user, loading, navigate]);
+  }, [user, loading, navigate, returnTo]);
 
   // Anime.js form card entrance animation
   useEffect(() => {
@@ -98,10 +102,12 @@ export default function AuthPage({ register: isRegister }) {
               confirmUpiPin: form.upiPin,
             });
 
-            navigate("/dashboard");
+            navigate(returnTo);
             return;
-          } catch {
-            // Fall through to standard redirect
+          } catch (err) {
+            setNotice("Account created. Finish PIN setup in Security after signing in.");
+            setError(err.message);
+            return;
           }
         }
 
@@ -117,7 +123,8 @@ export default function AuthPage({ register: isRegister }) {
           password: form.password,
         });
 
-        navigate("/dashboard");
+        if (rememberIdentity) localStorage.setItem("walletx.loginIdentity", identifier);
+        navigate(returnTo);
       }
     } catch (err) {
       setError(err.message || "Authentication failed. Please check your credentials.");
@@ -126,8 +133,17 @@ export default function AuthPage({ register: isRegister }) {
     }
   };
 
+  if (!isRegister) {
+    return <LockerLogin form={form} setForm={setForm} busy={busy} error={error}
+      showPassword={showPassword} togglePassword={() => setShowPassword(!showPassword)}
+      remember={rememberIdentity} onRemember={checked => {
+        setRememberIdentity(checked);
+        if (!checked) localStorage.removeItem("walletx.loginIdentity");
+      }} onSubmit={handleSubmit} />;
+  }
+
   return (
-    <main className="auth-split-layout">
+    <main className="auth-split-layout" data-bs-theme="dark">
       {/* LEFT BRAND PANEL (Matches Login.png and Register.png) */}
       <section className="auth-brand-panel">
         <NavLink className="auth-brand-logo" to="/">
@@ -146,40 +162,12 @@ export default function AuthPage({ register: isRegister }) {
         <div className="auth-coin-showcase">
           <Coin3D size={200} interactive={true} spinSpeed={0.015} />
 
-          <h2 className="auth-showcase-title">
-            Virtual money, handled with care.
-          </h2>
-
-          <p className="auth-showcase-lead">
-            UPI PIN-secured transfers, transparent ledger, instant freeze.
-            No banks, no fine print.
-          </p>
-
-          <div className="auth-badges-row">
-            <span className="auth-badge">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-              </svg>
-              PIN locked
-            </span>
-            <span className="auth-badge">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-                <polyline points="14 2 14 8 20 8" />
-              </svg>
-              PDF receipts
-            </span>
-            <span className="auth-badge">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
-              </svg>
-              Idempotent
-            </span>
-          </div>
+          <h2 className="auth-showcase-title">Your virtual rupee wallet.</h2>
+          <p className="auth-showcase-lead">Send, receive and track virtual money with WalletX.</p>
         </div>
 
         <div className="auth-brand-footer">
-          WalletX is a virtual-money demo. Not a bank.
+          WalletX · Virtual money
         </div>
       </section>
 
@@ -188,12 +176,10 @@ export default function AuthPage({ register: isRegister }) {
         <div ref={formRef} className="auth-form-container">
           <header className="auth-form-header">
             <h1 className="auth-form-title">
-              {isRegister ? "Create your wallet" : "Welcome back"}
+              Create your wallet
             </h1>
             <p className="auth-form-subtitle">
-              {isRegister
-                ? "Only the fields the backend needs. Nothing extra."
-                : "Log in to access your virtual wallet. Sessions restore via secure cookies."}
+              Use your email and mobile number to get started.
             </p>
           </header>
 
@@ -201,8 +187,6 @@ export default function AuthPage({ register: isRegister }) {
           {notice && <div className="alert alert-success">{notice}</div>}
 
           <form onSubmit={handleSubmit} noValidate>
-            {isRegister ? (
-              <>
                 <div className="auth-row-2col">
                   <div className="auth-field">
                     <label htmlFor="reg-name">Full name</label>
@@ -224,7 +208,7 @@ export default function AuthPage({ register: isRegister }) {
                         id="reg-phone"
                         type="tel"
                         className="auth-input"
-                        placeholder="+91 98200 12345"
+                        placeholder="10-digit mobile number"
                         value={form.phoneNumber}
                         onChange={(e) => setForm({ ...form, phoneNumber: e.target.value })}
                         required
@@ -268,7 +252,7 @@ export default function AuthPage({ register: isRegister }) {
                         onClick={() => setShowPassword(!showPassword)}
                         aria-label="Toggle password visibility"
                       >
-                        {showPassword ? "👁️" : "👁️‍🗨️"}
+                        {showPassword ? "Hide" : "Show"}
                       </button>
                     </div>
                   </div>
@@ -315,52 +299,6 @@ export default function AuthPage({ register: isRegister }) {
                     {hasSymbol ? "✓" : "✗"} Symbol
                   </span>
                 </div>
-              </>
-            ) : (
-              <>
-                <div className="auth-field">
-                  <label htmlFor="login-identity">Email or phone</label>
-                  <div className="auth-input-wrapper">
-                    <input
-                      id="login-identity"
-                      type="text"
-                      className="auth-input"
-                      placeholder="aarav@example.in"
-                      value={form.emailOrPhone}
-                      onChange={(e) => setForm({ ...form, emailOrPhone: e.target.value })}
-                      required
-                    />
-                    {form.emailOrPhone.trim().length > 3 && (
-                      <span className="auth-input-success-icon">✓</span>
-                    )}
-                  </div>
-                </div>
-
-                <div className="auth-field">
-                  <label htmlFor="login-password">Password</label>
-                  <div className="auth-input-wrapper">
-                    <input
-                      id="login-password"
-                      type={showPassword ? "text" : "password"}
-                      className="auth-input"
-                      placeholder="••••••••"
-                      value={form.password}
-                      onChange={(e) => setForm({ ...form, password: e.target.value })}
-                      required
-                    />
-                    <button
-                      type="button"
-                      className="auth-eye-btn"
-                      onClick={() => setShowPassword(!showPassword)}
-                      aria-label="Toggle password visibility"
-                    >
-                      {showPassword ? "👁️" : "👁️‍🗨️"}
-                    </button>
-                  </div>
-                </div>
-              </>
-            )}
-
             <button
               type="submit"
               className="auth-submit-btn"
@@ -393,14 +331,12 @@ export default function AuthPage({ register: isRegister }) {
                       Create account
                     </NavLink>
                   </span>
-                  <span className="auth-help-link">Need help?</span>
+
                 </>
               )}
             </div>
 
-            <div className="auth-security-divider">
-              <span>PROTECTED BY UPI PIN + HTTPONLY SESSION</span>
-            </div>
+
           </footer>
         </div>
       </section>
