@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+import redis from "../config/redis.js";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 
@@ -5,7 +7,7 @@ import pool from "../config/db.js";
 import User from "../models/user.model.js";
 
 import {
-    setUserCache,
+    publicUser, setUserCache,
     deleteUserCache
 } from "./userCache.service.js";
 
@@ -32,28 +34,28 @@ export const registerUser = async ({
 
     // ================= VALIDATION =================
 
-    if (!name || !name.trim()) {
+    if (typeof name !== "string" || !name.trim()) {
         throw new AppError(
             "Name is required",
             400
         );
     }
 
-    if (!email || !email.trim()) {
+    if (typeof email !== "string" || !email.trim()) {
         throw new AppError(
             "Email is required",
             400
         );
     }
 
-    if (!phoneNumber || !phoneNumber.trim()) {
+    if (typeof phoneNumber !== "string" || !phoneNumber.trim()) {
         throw new AppError(
             "Phone number is required",
             400
         );
     }
 
-    if (!password) {
+    if (typeof password !== "string" || !password) {
         throw new AppError(
             "Password is required",
             400
@@ -61,6 +63,12 @@ export const registerUser = async ({
     }
 
 
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) || email.length > 254) {
+        throw new AppError("Enter a valid email address", 400);
+    }
+    if (password.length < 8 || Buffer.byteLength(password) > 72) {
+        throw new AppError("Use at least 8 characters and at most 72 bytes for your password", 400);
+    }
     // ================= NORMALIZE EMAIL =================
 
     const normalizedEmail =
@@ -178,7 +186,7 @@ export const registerUser = async ({
 
         // ================= CACHE USER =================
 
-        let userData = user;
+        let userData = publicUser(user);
 
         try {
 
@@ -264,14 +272,14 @@ export const loginUser = async ({
 
     // ================= VALIDATION =================
 
-    if (!email || !email.trim()) {
+    if (typeof email !== "string" || !email.trim()) {
         throw new AppError(
             "Email is required",
             400
         );
     }
 
-    if (!password) {
+    if (typeof password !== "string" || !password) {
         throw new AppError(
             "Password is required",
             400
@@ -289,10 +297,9 @@ export const loginUser = async ({
 
     // ================= FIND USER =================
 
-    const user =
-        await User.findByEmail(
-            normalizedEmail
-        );
+    const user = /^[6-9]\d{9}$/.test(normalizedEmail)
+        ? await User.findByPhoneNumber(normalizedEmail)
+        : await User.findByEmail(normalizedEmail);
 
 
     // ================= LOGIN FAILED =================
@@ -348,25 +355,16 @@ export const loginUser = async ({
 
     // ================= GENERATE ACCESS TOKEN =================
 
-    const accessToken =
-        generateAccessToken({
-            userId: user.id,
-            role: user.role
-        });
-
-
-    // ================= GENERATE REFRESH TOKEN =================
-
-    const refreshToken =
-        generateRefreshToken({
-            userId: user.id
-        });
-
+    const sid = randomUUID();
+    const refreshToken = generateRefreshToken({ userId: user.id, sid });
+    const accessToken = generateAccessToken({
+        userId: user.id, role: user.role, sid, sessionExp: jwt.decode(refreshToken).exp
+    });
 
     // ================= RESPONSE =================
 
     return {
-        user,
+        user: publicUser(user),
         accessToken,
         refreshToken
     };
@@ -397,6 +395,10 @@ export const refreshAccessToken = async (
             process.env.JWT_REFRESH_SECRET
         );
 
+
+    if (decoded.sid && await redis.exists("revoked:" + decoded.sid)) {
+        throw new AppError("Session expired", 401);
+    }
 
     // ================= FIND USER =================
 
@@ -434,7 +436,7 @@ export const refreshAccessToken = async (
     const accessToken =
         generateAccessToken({
             userId: user.id,
-            role: user.role
+            role: user.role, sid: decoded.sid, sessionExp: decoded.exp
         });
 
 
@@ -449,7 +451,7 @@ export const refreshAccessToken = async (
 // ================= LOGOUT =================
 
 export const logoutUser = async (
-    userId
+    userId, session
 ) => {
 
     // ================= CHECK USER =================
@@ -462,6 +464,10 @@ export const logoutUser = async (
     }
 
 
+    if (session?.sid) {
+        const expires = Math.max(session.exp, session.sessionExp ?? session.exp);
+        await redis.set("revoked:" + session.sid, "1", "EX", Math.max(1, expires - Math.floor(Date.now() / 1000)));
+    }
     // ================= DELETE CACHE =================
 
     await deleteUserCache(

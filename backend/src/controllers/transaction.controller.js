@@ -1,3 +1,4 @@
+import { verifyUpiPin } from "../services/walletSecurity.service.js";
 import { transferMoney } from "../services/transaction.service.js";
 import AppError from "../utils/errors.js";
 import pool from "../config/db.js";
@@ -18,6 +19,8 @@ export const transferMoneyController = async (req, res) => {
             400
         );
     }
+
+    await verifyUpiPin(userId, req.body.upiPin);
 
     const walletResult = await pool.query(
         `

@@ -56,12 +56,19 @@ export const walletApi = {
   // ---- ledger / statement ----
   weekly: () => axiosInstance.get("/ledger/weekly"),
   ledger: (params = {}) => axiosInstance.get("/ledger", { params }),
-  ledgerPdfUrl: ({ fromDate, toDate } = {}) => {
-    const query = new URLSearchParams();
-    if (fromDate) query.set("fromDate", fromDate);
-    if (toDate) query.set("toDate", toDate);
-    const qs = query.toString();
-    return `${API_BASE_URL}/ledger/pdf${qs ? `?${qs}` : ""}`;
+  downloadLedgerPdf: async ({ fromDate, toDate } = {}) => {
+    const blob = await axiosInstance.get("/ledger/pdf", {
+      params: { fromDate: fromDate || undefined, toDate: toDate || undefined },
+      responseType: "blob",
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "walletX-statement.pdf";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   },
 
   // ---- wallet security (UPI PIN) ----

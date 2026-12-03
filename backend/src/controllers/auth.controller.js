@@ -126,7 +126,7 @@ export const logout = asyncHandler(
     async (req, res) => {
 
         await logoutUser(
-            req.userId
+            req.userId, req.session
         );
 
 

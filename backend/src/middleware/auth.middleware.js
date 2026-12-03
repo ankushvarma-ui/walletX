@@ -1,11 +1,8 @@
+import redis from "../config/redis.js";
 import jwt from "jsonwebtoken";
 
 import AppError from "../utils/errors.js";
-import {
-    getUserFromCache,
-    setUserCache
-} from "../services/userCache.service.js";
-
+import { publicUser } from "../services/userCache.service.js";
 import User from "../models/user.model.js";
 
 const authMiddleware = async (req, res, next) => {
@@ -22,34 +19,14 @@ const authMiddleware = async (req, res, next) => {
         );
 
         // Store user ID for controllers
+        if (decoded.sid && await redis.exists("revoked:" + decoded.sid)) throw new AppError("Session expired", 401);
+        req.session = decoded;
         req.userId = decoded.userId;
 
-        // First check Redis
-        let user = await getUserFromCache(decoded.userId);
-
-        if (!user) {
-            // Redis miss → PostgreSQL
-            user = await User.findById(decoded.userId);
-
-            if (!user) {
-                throw new AppError("User not found", 401);
-            }
-
-            if (!user.is_active) {
-                throw new AppError("Account is inactive", 403);
-            }
-
-            // Put user into Redis
-            user = await setUserCache(user);
-        } else {
-            // Redis hit
-            if (!user.isActive) {
-                throw new AppError("Account is inactive", 403);
-            }
-        }
-
-        // Make authenticated user available to later middleware/controllers
-        req.user = user;
+        const user = await User.findById(decoded.userId);
+        if (!user) throw new AppError("User not found", 401);
+        if (!user.is_active) throw new AppError("Account is inactive", 403);
+        req.user = publicUser(user);
 
         next();
 

@@ -22,9 +22,14 @@ app.use(
   })
 );
 
-app.use(morgan("dev"));
+app.disable("x-powered-by");
+app.use(morgan(":method :status :response-time ms"));
 app.use(express.json());
 app.use(cookieParser());
+app.use((req, res, next) => {
+  if (["POST", "PATCH", "PUT"].includes(req.method) && req.body == null) req.body = {};
+  next();
+});
 
 // ================= API v1 Routes =================
 app.use("/api/v1/auth", authRoutes);
@@ -52,9 +57,7 @@ const healthCheckHandler = async (req, res) => {
   };
 
   try {
-    const client = await pool.connect();
-    await client.query("SELECT 1");
-    client.release();
+    await pool.query("SELECT 1");
     checks.database = "connected";
   } catch (error) {
     console.error("Database health check failed:", error.message);
@@ -82,7 +85,7 @@ app.get("/api/v1/health", healthCheckHandler);
 app.get("/health", healthCheckHandler);
 
 // 404 handler
-app.use((req, res, next) => {
+app.use((req, res) => {
   res.status(404).json({
     success: false,
     message: "Route not found",

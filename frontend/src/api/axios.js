@@ -13,22 +13,7 @@ const axiosInstance = axios.create({
 });
 
 // Avoid infinite loop during silent token refresh
-let isRefreshing = false;
-let refreshSubscribers = [];
-
-function subscribeTokenRefresh(cb) {
-  refreshSubscribers.push(cb);
-}
-
-function onRefreshed() {
-  refreshSubscribers.forEach((cb) => cb());
-  refreshSubscribers = [];
-}
-
-function onRefreshFailed(err) {
-  refreshSubscribers.forEach((cb) => cb(err));
-  refreshSubscribers = [];
-}
+let pendingRefresh;
 
 const isAuthRoute = (url = "") =>
   url.includes("/auth/login") ||
@@ -68,40 +53,20 @@ axiosInstance.interceptors.response.use(
     ) {
       originalRequest._retry = true;
 
-      if (!isRefreshing) {
-        isRefreshing = true;
-
-        try {
-          await axios.post(
-            `${API_BASE_URL}/auth/refresh`,
-            {},
-            { withCredentials: true, timeout: 5000 }
-          );
-
-          isRefreshing = false;
-          onRefreshed();
-          return axiosInstance(originalRequest);
-        } catch (refreshErr) {
-          isRefreshing = false;
-          onRefreshFailed(refreshErr);
-          // If refresh token is expired or missing, clear session indicators
-          if (typeof window !== "undefined") {
-            window.localStorage.removeItem("walletx_has_session");
-            window.sessionStorage.removeItem("walletx_session");
-          }
+      pendingRefresh ??= axios.post(`${API_BASE_URL}/auth/refresh`, {}, {
+        withCredentials: true,
+        timeout: 5000,
+      }).finally(() => { pendingRefresh = undefined; });
+      try {
+        await pendingRefresh;
+      } catch (refreshError) {
+        if ([401, 403].includes(refreshError.response?.status)) {
+          window.localStorage.removeItem("walletx_has_session");
+          window.sessionStorage.removeItem("walletx_session");
         }
-      } else {
-        // Wait for the ongoing refresh to finish
-        return new Promise((resolve, reject) => {
-          subscribeTokenRefresh((refreshErr) => {
-            if (refreshErr) {
-              reject(normalizeError(error));
-            } else {
-              resolve(axiosInstance(originalRequest));
-            }
-          });
-        });
+        throw normalizeError(refreshError);
       }
+      return axiosInstance(originalRequest);
     }
 
     return Promise.reject(normalizeError(error));

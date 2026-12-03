@@ -9,6 +9,20 @@ webpush.setVapidDetails(
 );
 
 
+function validatePushEndpoint(value) {
+    let endpoint;
+    try { endpoint = new URL(value); }
+    catch { throw new AppError("Invalid push endpoint", 400); }
+    const host = endpoint.hostname;
+    const trusted = host === "fcm.googleapis.com" || host === "updates.push.services.mozilla.com" ||
+        host.endsWith(".push.services.mozilla.com") || host === "web.push.apple.com" ||
+        host.endsWith(".push.apple.com") || host.endsWith(".notify.windows.com");
+    if (endpoint.protocol !== "https:" || endpoint.port || endpoint.username || endpoint.password || !trusted) {
+        throw new AppError("Unsupported push endpoint", 400);
+    }
+
+}
+
 // Save browser subscription
 export const savePushSubscription = async ({
     userId,
@@ -29,6 +43,8 @@ export const savePushSubscription = async ({
             400
         );
     }
+
+    validatePushEndpoint(subscription.endpoint);
 
     const result = await pool.query(
         `
@@ -104,6 +120,7 @@ export const sendPushNotification = async ({
 
     for (const subscription of subscriptions) {
         try {
+            validatePushEndpoint(subscription.endpoint);
             await webpush.sendNotification(
                 {
                     endpoint: subscription.endpoint,

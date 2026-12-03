@@ -157,7 +157,7 @@ export const getUserByPhoneNumber = async (
 
     // ================= WALLET STATUS =================
 
-    if (wallet.status !== "ACTIVE") {
+    if (wallet.owner_frozen || wallet.status !== "ACTIVE") {
         throw new AppError(
             "Recipient wallet is not active",
             403

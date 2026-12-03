@@ -1,7 +1,7 @@
 import express from "express";
 
 import {
-    createWalletController,
+    setOwnerFreeze, createWalletController,
     getMyWalletController
 } from "../controllers/wallet.controller.js";
 
@@ -27,5 +27,7 @@ router.get(
     authMiddleware,
     getMyWalletController
 );
+
+router.patch("/freeze", authMiddleware, setOwnerFreeze);
 
 export default router;

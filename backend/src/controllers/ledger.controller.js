@@ -1,4 +1,4 @@
-import { getWalletLedger } from "../services/ledger.service.js";
+import { getWalletLedger, weeklyActivity } from "../services/ledger.service.js";
 import { formatLedgerStatement } from "../services/ledgerStatement.service.js";
 import pool from "../config/db.js";
 import AppError from "../utils/errors.js";
@@ -31,10 +31,12 @@ export const getMyLedger = async (req, res) => {
         100
     );
 
+    const type = req.query.type;
+    if (type !== undefined && !["CREDIT", "DEBIT"].includes(type)) throw new AppError("Invalid ledger type", 400);
     const ledger = await getWalletLedger(
         walletId,
         page,
-        limit
+        limit, type
     );
 
     const statement = formatLedgerStatement(ledger);
@@ -49,3 +51,6 @@ export const getMyLedger = async (req, res) => {
         }
     });
 };
+export async function weekly(req, res) {
+    res.json({ success: true, data: await weeklyActivity(req.userId) });
+}

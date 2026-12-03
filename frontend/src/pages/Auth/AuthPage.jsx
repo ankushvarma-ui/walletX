@@ -13,7 +13,7 @@ import "./AuthPage.css";
 export default function AuthPage({ register: isRegister }) {
   const navigate = useNavigate();
   const requestedPath = useLocation().state?.returnTo;
-  const returnTo = /^\/(dashboard|send|receive|transactions|statement|profile|security|notifications)(\?|$)/.test(requestedPath) ? requestedPath : "/dashboard";
+  const returnTo = /^\/(dashboard|send|receive|transactions|statement|profile|security|wallet-security|notifications)(\?|$)/.test(requestedPath) ? requestedPath : "/dashboard";
   const { login, register, user, loading } = useAuth();
   const formRef = useRef(null);
 

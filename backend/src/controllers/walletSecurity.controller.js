@@ -15,7 +15,8 @@ export const setUpiPinController = async (req, res) => {
         userId: req.userId,
         currentPassword,
         upiPin,
-        confirmUpiPin
+        confirmUpiPin,
+        replaceExisting: req.method === "PUT"
     });
 
     res.status(201).json({

@@ -1,3 +1,4 @@
+import { transferAmount as validateAmount } from "../utils/money.js";
 import pool from "../config/db.js";
 import AppError from "../utils/errors.js";
 
@@ -20,11 +21,9 @@ export const transferMoney = async (
 
     const client = await pool.connect();
 
+    let receipt;
+    let recipientUserId;
     try {
-
-        // --------------------------------
-        // 1. BASIC VALIDATION
-        // --------------------------------
 
         if (!userId) {
             throw new AppError(
@@ -47,16 +46,7 @@ export const transferMoney = async (
             );
         }
 
-        if (
-            amount === undefined ||
-            amount === null ||
-            Number(amount) <= 0
-        ) {
-            throw new AppError(
-                "Amount must be greater than 0",
-                400
-            );
-        }
+        const transferAmount = validateAmount(amount);
 
         if (!idempotencyKey || !idempotencyKey.trim()) {
             throw new AppError(
@@ -75,29 +65,12 @@ export const transferMoney = async (
             );
         }
 
-        const transferAmount = amount.toString();
-
-
-        // --------------------------------
-        // 2. GENERATE REQUEST HASH
-        // --------------------------------
-
         const requestHash = generateRequestHash({
             receiverWalletId,
             amount: transferAmount
         });
 
-
-        // --------------------------------
-        // 3. START DATABASE TRANSACTION
-        // --------------------------------
-
         await client.query("BEGIN");
-
-
-        // --------------------------------
-        // 4. CREATE IDEMPOTENCY RECORD
-        // --------------------------------
 
         const createdIdempotency =
             await createIdempotencyKey(
@@ -108,11 +81,6 @@ export const transferMoney = async (
                     requestHash
                 }
             );
-
-
-        // --------------------------------
-        // 5. HANDLE EXISTING IDEMPOTENCY KEY
-        // --------------------------------
 
         let idempotencyRecord;
 
@@ -141,9 +109,7 @@ export const transferMoney = async (
                 );
             }
 
-            // --------------------------------
             // REQUEST MISMATCH
-            // --------------------------------
 
             if (
                 idempotencyRecord.request_hash !==
@@ -155,10 +121,7 @@ export const transferMoney = async (
                 );
             }
 
-
-            // --------------------------------
             // DUPLICATE COMPLETED REQUEST
-            // --------------------------------
 
             if (
                 idempotencyRecord.status ===
@@ -173,10 +136,7 @@ export const transferMoney = async (
                 };
             }
 
-
-            // --------------------------------
             // REQUEST STILL PROCESSING
-            // --------------------------------
 
             if (
                 idempotencyRecord.status ===
@@ -189,89 +149,11 @@ export const transferMoney = async (
             }
         }
 
-
-        // --------------------------------
-        // 6. FIND BOTH WALLETS
-        // --------------------------------
-
-        const walletResult = await client.query(
-            `
-            SELECT
-                id,
-                user_id,
-                wallet_id,
-                balance,
-                currency,
-                status
-            FROM wallets
-            WHERE wallet_id IN ($1, $2)
-            `,
-            [
-                senderWalletId,
-                receiverWalletId
-            ]
+        const { rows: lockedWallets } = await client.query(
+            `SELECT id, user_id, wallet_id, balance, currency, status, owner_frozen
+             FROM wallets WHERE wallet_id IN ($1, $2) ORDER BY id FOR UPDATE`,
+            [senderWalletId, receiverWalletId]
         );
-
-
-        if (walletResult.rowCount !== 2) {
-            throw new AppError(
-                "Sender or receiver wallet not found",
-                404
-            );
-        }
-
-
-        // --------------------------------
-        // 7. SORT WALLET UUIDs
-        // --------------------------------
-        // Always lock wallets in the same order.
-        // This reduces deadlock risk.
-
-        const wallets =
-            walletResult.rows.sort((a, b) =>
-                a.id.localeCompare(b.id)
-            );
-
-        const firstWalletId =
-            wallets[0].id;
-
-        const secondWalletId =
-            wallets[1].id;
-
-
-        // --------------------------------
-        // 8. LOCK BOTH WALLETS
-        // --------------------------------
-
-        const lockedWalletResult =
-            await client.query(
-                `
-                SELECT
-                    id,
-                    user_id,
-                    wallet_id,
-                    balance,
-                    currency,
-                    status
-                FROM wallets
-                WHERE id IN ($1, $2)
-                ORDER BY id
-                FOR UPDATE
-                `,
-                [
-                    firstWalletId,
-                    secondWalletId
-                ]
-            );
-
-
-        const lockedWallets =
-            lockedWalletResult.rows;
-
-
-        // --------------------------------
-        // 9. IDENTIFY SENDER / RECEIVER
-        // --------------------------------
 
         const sender =
             lockedWallets.find(
@@ -287,7 +169,6 @@ export const transferMoney = async (
                     receiverWalletId
             );
 
-
         if (!sender || !receiver) {
             throw new AppError(
                 "Sender or receiver wallet not found",
@@ -295,29 +176,20 @@ export const transferMoney = async (
             );
         }
 
-
-        // --------------------------------
-        // 10. CHECK WALLET STATUS
-        // --------------------------------
-
-        if (sender.status !== "ACTIVE") {
+        if (sender.user_id !== userId) throw new AppError("Wallet ownership mismatch", 403);
+        if (sender.owner_frozen || sender.status !== "ACTIVE") {
             throw new AppError(
                 "Sender wallet is not active",
                 403
             );
         }
 
-        if (receiver.status !== "ACTIVE") {
+        if (receiver.owner_frozen || receiver.status !== "ACTIVE") {
             throw new AppError(
                 "Receiver wallet is not active",
                 403
             );
         }
-
-
-        // --------------------------------
-        // 11. CHECK CURRENCY
-        // --------------------------------
 
         if (
             sender.currency !==
@@ -329,83 +201,16 @@ export const transferMoney = async (
             );
         }
 
-
-        // --------------------------------
-        // 12. CHECK BALANCE
-        // --------------------------------
-
-        if (
-            Number(sender.balance) <
-            Number(transferAmount)
-        ) {
-            throw new AppError(
-                "Insufficient wallet balance",
-                400
-            );
-        }
-
-
-        // --------------------------------
-        // 13. CALCULATE BALANCES
-        // --------------------------------
-
-        const senderBalanceBefore =
-            Number(sender.balance);
-
-        const senderBalanceAfter =
-            senderBalanceBefore -
-            Number(transferAmount);
-
-        const receiverBalanceBefore =
-            Number(receiver.balance);
-
-        const receiverBalanceAfter =
-            receiverBalanceBefore +
-            Number(transferAmount);
-
-
-        // --------------------------------
-        // 14. DEBIT SENDER
-        // --------------------------------
-
-        await client.query(
-            `
-            UPDATE wallets
-            SET
-                balance = balance - $1,
-                updated_at = NOW()
-            WHERE id = $2
-            `,
-            [
-                transferAmount,
-                sender.id
-            ]
+        const debit = await client.query(
+            `UPDATE wallets SET balance = balance - $1, updated_at = NOW()
+             WHERE id = $2 AND balance >= $1 RETURNING balance`,
+            [transferAmount, sender.id]
         );
-
-
-        // --------------------------------
-        // 15. CREDIT RECEIVER
-        // --------------------------------
-
-        await client.query(
-            `
-            UPDATE wallets
-            SET
-                balance = balance + $1,
-                updated_at = NOW()
-            WHERE id = $2
-            `,
-            [
-                transferAmount,
-                receiver.id
-            ]
+        if (!debit.rowCount) throw new AppError("Insufficient wallet balance", 400);
+        const credit = await client.query(
+            `UPDATE wallets SET balance = balance + $1, updated_at = NOW()
+             WHERE id = $2 RETURNING balance`, [transferAmount, receiver.id]
         );
-
-
-        // --------------------------------
-        // 16. CREATE TRANSACTION
-        // --------------------------------
-
         const transactionResult =
             await client.query(
                 `
@@ -441,14 +246,8 @@ export const transferMoney = async (
                 ]
             );
 
-
         const transaction =
             transactionResult.rows[0];
-
-
-        // --------------------------------
-        // 17. CREATE SENDER LEDGER
-        // --------------------------------
 
         await client.query(
             `
@@ -477,17 +276,12 @@ export const transferMoney = async (
                 transaction.id,
                 sender.id,
                 transferAmount,
-                senderBalanceBefore,
-                senderBalanceAfter,
+                sender.balance,
+                debit.rows[0].balance,
                 sender.currency,
                 "Money sent"
             ]
         );
-
-
-        // --------------------------------
-        // 18. CREATE RECEIVER LEDGER
-        // --------------------------------
 
         await client.query(
             `
@@ -516,18 +310,14 @@ export const transferMoney = async (
                 transaction.id,
                 receiver.id,
                 transferAmount,
-                receiverBalanceBefore,
-                receiverBalanceAfter,
+                receiver.balance,
+                credit.rows[0].balance,
                 receiver.currency,
                 "Money received"
             ]
         );
 
-
-        // --------------------------------
-        // 19. PREPARE RESPONSE
-        // --------------------------------
-
+        recipientUserId = receiver.user_id;
         const responseData = {
             transactionId: transaction.id,
             senderWalletId: sender.wallet_id,
@@ -537,11 +327,6 @@ export const transferMoney = async (
             status: transaction.status,
             createdAt: transaction.created_at
         };
-
-
-        // --------------------------------
-        // 20. COMPLETE IDEMPOTENCY RECORD
-        // --------------------------------
 
         await completeIdempotencyKey(
             client,
@@ -558,58 +343,12 @@ export const transferMoney = async (
             }
         );
 
-
-        // --------------------------------
-        // 21. COMMIT EVERYTHING
-        // --------------------------------
-
         await client.query("COMMIT");
-
-        // Non-blocking notification creation for both sender and receiver
-        try {
-            await createNotification({
-                userId,
-                type: "TRANSFER_SENT",
-                title: "Money Sent",
-                message: `You sent ₹${transferAmount} to ${receiver.wallet_id}.`,
-                data: {
-                    transactionId: transaction.id,
-                    amount: transferAmount,
-                    receiverWalletId: receiver.wallet_id
-                }
-            });
-
-            if (receiver.user_id) {
-                await createNotification({
-                    userId: receiver.user_id,
-                    type: "TRANSFER_RECEIVED",
-                    title: "Money Received",
-                    message: `You received ₹${transferAmount} from ${sender.wallet_id}.`,
-                    data: {
-                        transactionId: transaction.id,
-                        amount: transferAmount,
-                        senderWalletId: sender.wallet_id
-                    }
-                });
-            }
-        } catch (notifErr) {
-            console.error("Non-blocking notification error:", notifErr.message);
-        }
-
-        // --------------------------------
-        // 22. RETURN RESULT
-        // --------------------------------
-
-        return {
-            duplicate: false,
-            ...responseData
-        };
+        receipt = responseData;
 
     } catch (error) {
 
-        // --------------------------------
         // ROLLBACK
-        // --------------------------------
 
         try {
             await client.query("ROLLBACK");
@@ -617,19 +356,13 @@ export const transferMoney = async (
             // Ignore rollback error
         }
 
-
-        // --------------------------------
         // PRESERVE APP ERRORS
-        // --------------------------------
 
         if (error instanceof AppError) {
             throw error;
         }
 
-
-        // --------------------------------
         // UNKNOWN ERROR
-        // --------------------------------
 
         throw new AppError(
             "Money transfer failed",
@@ -638,10 +371,18 @@ export const transferMoney = async (
 
     } finally {
 
-        // --------------------------------
         // RELEASE CONNECTION
-        // --------------------------------
 
         client.release();
     }
+    const alerts = await Promise.allSettled([
+        createNotification({ userId, type: "TRANSFER_SENT", title: "Money Sent",
+            message: `You sent ₹${receipt.amount} to ${receiverWalletId}.`,
+            data: { transactionId: receipt.transactionId, amount: receipt.amount, receiverWalletId } }),
+        createNotification({ userId: recipientUserId, type: "TRANSFER_RECEIVED", title: "Money Received",
+            message: `You received ₹${receipt.amount} from ${senderWalletId}.`,
+            data: { transactionId: receipt.transactionId, amount: receipt.amount, senderWalletId } })
+    ]);
+    if (alerts.some(alert => alert.status === "rejected")) console.error("Transfer notification failed", receipt.transactionId);
+    return { duplicate: false, ...receipt };
 };

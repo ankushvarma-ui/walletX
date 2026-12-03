@@ -1,11 +1,11 @@
 import argon2 from "argon2";
-import bcrypt from "bcrypt";
+import bcrypt from "bcryptjs";
 import pool from "../config/db.js";
 import AppError from "../utils/errors.js";
 import { createNotification } from "./notification.service.js";
 
 const MAX_PIN_ATTEMPTS = 3;
-const LOCK_MINUTES = 15;
+
 
 /*
  * Set UPI PIN
@@ -14,7 +14,8 @@ export const setUpiPin = async ({
     userId,
     currentPassword,
     upiPin,
-    confirmUpiPin
+    confirmUpiPin,
+    replaceExisting = false
 }) => {
     // Validate input
     if (!currentPassword || !upiPin || !confirmUpiPin) {
@@ -25,7 +26,7 @@ export const setUpiPin = async ({
     }
 
     // PIN must be exactly 6 digits
-    if (!/^\d{6}$/.test(upiPin)) {
+    if (typeof upiPin !== "string" || !/^\d{6}$/.test(upiPin)) {
         throw new AppError(
             "UPI PIN must be exactly 6 digits",
             400
@@ -83,7 +84,7 @@ export const setUpiPin = async ({
         if (!passwordValid) {
             throw new AppError(
                 "Current password is incorrect",
-                401
+                403
             );
         }
 
@@ -135,7 +136,7 @@ export const setUpiPin = async ({
             [wallet.id]
         );
 
-        if (securityResult.rows.length > 0) {
+        if (!replaceExisting && securityResult.rows.length > 0) {
             throw new AppError(
                 "UPI PIN is already set. Use change PIN instead.",
                 409
@@ -174,6 +175,8 @@ export const setUpiPin = async ({
                 NOW(),
                 NOW()
             )
+            ON CONFLICT (wallet_id) DO UPDATE SET upi_pin_hash = EXCLUDED.upi_pin_hash,
+                failed_attempts = 0, locked_until = NULL, updated_at = NOW()
             `,
             [wallet.id, pinHash]
         );
@@ -245,7 +248,7 @@ export const isUpiPinSet = async (userId) => {
 export const verifyUpiPin = async (userId, upiPin) => {
 
     // Validate PIN
-    if (!upiPin || !/^\d{6}$/.test(upiPin)) {
+    if (typeof upiPin !== "string" || !/^\d{6}$/.test(upiPin)) {
         throw new AppError(
             "UPI PIN must be exactly 6 digits",
             400
@@ -397,7 +400,7 @@ export const verifyUpiPin = async (userId, upiPin) => {
                 `Incorrect UPI PIN. ${
                     MAX_PIN_ATTEMPTS - attempts
                 } attempts remaining.`,
-                401
+                403
             );
         }
 

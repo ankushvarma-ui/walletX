@@ -2,6 +2,16 @@ import redis from "../config/redis.js";
 
 const USER_CACHE_TTL = 600; // 10 minutes
 
+export const publicUser = (user) => ({
+    id: user.id,
+    name: user.name,
+    email: user.email,
+    role: user.role,
+    phoneNumber: user.phone_number,
+    createdAt: user.created_at,
+    isActive: user.is_active
+});
+
 export const getUserFromCache = async (userId) => {
     const key = `user:${userId}`;
 
@@ -11,19 +21,14 @@ export const getUserFromCache = async (userId) => {
         return null;
     }
 
-    return JSON.parse(user);
+    const profile = JSON.parse(user);
+    return profile.createdAt ? profile : null;
 };
 
 export const setUserCache = async (user) => {
     const key = `user:${user.id}`;
 
-    const userData = {
-        id: user.id,
-        name: user.name,
-        email: user.email,
-        role: user.role,
-        isActive: user.is_active
-    };
+    const userData = publicUser(user);
 
     await redis.set(
         key,

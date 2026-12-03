@@ -22,6 +22,15 @@ export default function Statement() {
   const [toDate, setToDate] = useState("");
 
   const listRef = useRef(null);
+  const [downloading, setDownloading] = useState(false);
+  const [downloadError, setDownloadError] = useState("");
+  async function downloadStatement() {
+    setDownloading(true);
+    setDownloadError("");
+    try { await walletApi.downloadLedgerPdf({ fromDate, toDate }); }
+    catch (err) { setDownloadError(err.message); }
+    finally { setDownloading(false); }
+  }
 
   useEffect(() => {
     let active = true;
@@ -114,19 +123,14 @@ export default function Statement() {
             />
           </div>
 
-          <a
-            className="btn btn-primary"
-            href={invalidRange ? undefined : walletApi.ledgerPdfUrl({ fromDate, toDate })}
-            aria-disabled={Boolean(invalidRange)}
-            target="_blank"
-            rel="noreferrer"
-          >
-            <span>Download PDF</span>
-            <span aria-hidden="true">↓</span>
-          </a>
+          <button type="button" className="btn btn-primary" disabled={Boolean(invalidRange) || downloading}
+            onClick={downloadStatement}>
+            {downloading ? "Downloading…" : "Download PDF"} <span aria-hidden="true">↓</span>
+          </button>
         </div>
 
         {invalidRange && <Alert>Choose an end date on or after the start date.</Alert>}
+        {downloadError && <Alert>{downloadError}</Alert>}
 
         <div className="panel-title mt-4"><h2>Ledger activity</h2></div>
 

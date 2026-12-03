@@ -93,9 +93,9 @@ export default function Transactions() {
     });
   }, [filteredEntries, loading]);
 
-  const handleExportPdf = () => {
-    const url = walletApi.ledgerPdfUrl();
-    window.open(url, "_blank", "noopener,noreferrer");
+  const handleExportPdf = async () => {
+    try { await walletApi.downloadLedgerPdf(); }
+    catch (err) { setError(err.message); }
   };
 
   const isCurrentDebit =

@@ -83,15 +83,13 @@ export const getUserNotifications = async (
         throw new AppError("User ID is required", 400);
     }
 
-    const safeLimit = Math.min(
-        Math.max(Number(limit) || 20, 1),
-        100
-    );
-
-    const safeOffset = Math.max(
-        Number(offset) || 0,
-        0
-    );
+    const isUnsignedInteger = value =>
+        ["number", "string"].includes(typeof value) && /^\d+$/.test(value) && Number.isSafeInteger(Number(value));
+    if (!isUnsignedInteger(limit) || Number(limit) < 1 || !isUnsignedInteger(offset)) {
+        throw new AppError("Use a positive integer limit and a non-negative integer offset", 400);
+    }
+    const safeLimit = Math.min(Number(limit), 100);
+    const safeOffset = Number(offset);
 
     const result = await pool.query(
         `
@@ -124,7 +122,7 @@ export const markNotificationAsRead = async (
     notificationId,
     userId
 ) => {
-    if (!notificationId || !userId) {
+    if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(notificationId) || !userId) {
         throw new AppError(
             "Notification ID and User ID are required",
             400

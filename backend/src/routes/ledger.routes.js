@@ -1,7 +1,7 @@
 import express from "express";
 
 import {
-    getMyLedger
+    getMyLedger, weekly
 } from "../controllers/ledger.controller.js";
 
 import {
@@ -23,5 +23,7 @@ router.get(
     authMiddleware,
     downloadLedgerPdf
 );
+
+router.get("/weekly", authMiddleware, weekly);
 
 export default router;

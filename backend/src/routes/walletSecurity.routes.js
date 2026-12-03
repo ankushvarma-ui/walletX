@@ -1,3 +1,4 @@
+import { credentialLimit } from "../middleware/credentialLimit.js";
 import express from "express";
 
 import {
@@ -13,7 +14,7 @@ const router = express.Router();
 router.post(
     "/set-pin",
     authMiddleware,
-    setUpiPinController
+    credentialLimit, setUpiPinController
 );
 
 router.get(
@@ -28,4 +29,5 @@ router.post(
     verifyUpiPinController
 );
 
+router.put("/set-pin", authMiddleware, credentialLimit, setUpiPinController);
 export default router;

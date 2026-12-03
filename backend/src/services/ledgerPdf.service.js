@@ -1,9 +1,10 @@
+import { minorUnits, formatMinor } from "../utils/money.js";
 import PDFDocument from "pdfkit";
 
 export const generateLedgerPdf = (
     res,
     {
-        walletId,
+        walletId, currency, closing,
         entries,
         fromDate,
         toDate
@@ -50,28 +51,21 @@ export const generateLedgerPdf = (
     doc.moveDown(1);
 
     // TOTALS
-    let totalDebit = 0;
-    let totalCredit = 0;
+    let totalDebit = 0n;
+    let totalCredit = 0n;
 
     for (const entry of entries) {
         if (entry.debit) {
-            totalDebit += Number(entry.debit);
+            totalDebit += minorUnits(entry.debit);
         }
 
         if (entry.credit) {
-            totalCredit += Number(entry.credit);
+            totalCredit += minorUnits(entry.credit);
         }
     }
 
-    const closingBalance =
-        entries.length > 0
-            ? Number(entries[entries.length - 1].balance)
-            : 0;
-
-    const openingBalance =
-        entries.length > 0
-            ? closingBalance + totalDebit - totalCredit
-            : 0;
+    const closingBalance = minorUnits(closing);
+    const openingBalance = closingBalance + totalDebit - totalCredit;
 
     // SUMMARY
     doc
@@ -84,13 +78,13 @@ export const generateLedgerPdf = (
     doc
         .font("Helvetica")
         .fontSize(9)
-        .text(`Opening Balance: ₹${openingBalance.toFixed(2)}`);
+        .text(`Opening Balance: ${currency} ${formatMinor(openingBalance)}`);
 
-    doc.text(`Total Debit: ₹${totalDebit.toFixed(2)}`);
+    doc.text(`Total Debit: ${currency} ${formatMinor(totalDebit)}`);
 
-    doc.text(`Total Credit: ₹${totalCredit.toFixed(2)}`);
+    doc.text(`Total Credit: ${currency} ${formatMinor(totalCredit)}`);
 
-    doc.text(`Closing Balance: ₹${closingBalance.toFixed(2)}`);
+    doc.text(`Closing Balance: ${currency} ${formatMinor(closingBalance)}`);
 
     doc.moveDown(1);
 
@@ -132,15 +126,15 @@ export const generateLedgerPdf = (
         const description = entry.description || "-";
 
         const debit = entry.debit
-            ? `₹${Number(entry.debit).toFixed(2)}`
+            ? `${currency} ${formatMinor(minorUnits(entry.debit))}`
             : "-";
 
         const credit = entry.credit
-            ? `₹${Number(entry.credit).toFixed(2)}`
+            ? `${currency} ${formatMinor(minorUnits(entry.credit))}`
             : "-";
 
         const balance = entry.balance
-            ? `₹${Number(entry.balance).toFixed(2)}`
+            ? `${currency} ${formatMinor(minorUnits(entry.balance))}`
             : "-";
 
         doc
